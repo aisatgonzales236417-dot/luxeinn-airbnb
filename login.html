@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - LuxeInn Staycation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <main class="card">
+    <a href="index.html" class="back">&larr; Back to home</a>
+    <h1 id="formTitle">Welcome Back</h1>
+    <p class="subtitle" id="formSubtitle">Please log in to your account</p>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" placeholder="Enter your username" autocomplete="username" maxlength="30">
+        <small class="error" id="usernameError"></small>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="password-wrap">
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password">
+          <button type="button" id="togglePassword" aria-label="Show password">Show</button>
+        </div>
+        <small class="error" id="passwordError"></small>
+      </div>
+
+      <div class="field" id="confirmField" hidden>
+        <label for="confirm">Confirm password</label>
+        <input type="password" id="confirm" placeholder="Repeat your password" autocomplete="new-password">
+        <small class="error" id="confirmError"></small>
+      </div>
+
+      <div class="options" id="rememberRow">
+        <label class="remember">
+          <input type="checkbox" id="remember"> Remember me
+        </label>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">Log In</button>
+      <p class="message" id="formMessage" role="status"></p>
+    </form>
+
+    <p class="signup"><span id="switchText">Wala pang account?</span> <a href="#" id="switchLink">Mag-register</a></p>
+  </main>
+
+  <script src="login.js"></script>
+</body>
+</html>
