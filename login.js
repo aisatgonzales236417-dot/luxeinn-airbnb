@@ -11,7 +11,11 @@ import {
   browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-const AFTER_LOGIN = "index.html"; // saan pupunta pagkatapos mag-login
+// Kung galing sa Book Now (login.html?next=luxeinn_booking.html), doon babalik pagkatapos mag-login.
+// Tinatanggap lang ang simpleng pangalan ng .html file sa parehong site (para hindi magamit sa panloloko).
+const nextParam = new URLSearchParams(window.location.search).get("next");
+const NEXT = /^[A-Za-z0-9_-]+\.html$/.test(nextParam || "") ? nextParam : null;
+const AFTER_LOGIN = NEXT || "index.html"; // saan pupunta pagkatapos mag-login
 
 const $ = id => document.getElementById(id);
 const form = $("loginForm");
@@ -74,6 +78,8 @@ function friendlyError(code) {
       return { field: null, text: "Something went wrong. Please try again." };
   }
 }
+
+if (NEXT) setMessage("Please log in or register to book your stay.", "");
 
 /* ---------- events ---------- */
 $("switchLink").addEventListener("click", e => {
