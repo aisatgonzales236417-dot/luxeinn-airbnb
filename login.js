@@ -1,38 +1,21 @@
 /* =========================================================
-   LuxeInn login / register (DEMO ONLY)
-   ---------------------------------------------------------
-   Walang server dito. Ang mga account ay naka-save sa browser
-   ng bumibisita (localStorage), kaya hindi ito tunay na security.
-   Para sa totoong login, kailangan ng backend (Firebase, Supabase, atbp.).
+   LuxeInn login / register gamit ang Firebase Authentication
+   (Email + Password)
    ========================================================= */
+import { auth } from "./firebase-config.js";
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-const SESSION_KEY = "loggedInUser";   // key na binabasa ng index.html
-const USERS_KEY = "luxeinnUsers";     // listahan ng mga na-register
-const AFTER_LOGIN = "index.html";     // saan pupunta pagkatapos mag-login
+const AFTER_LOGIN = "index.html"; // saan pupunta pagkatapos mag-login
 
 const $ = id => document.getElementById(id);
 const form = $("loginForm");
 let mode = "login"; // "login" | "register"
-
-/* ---------- storage helpers ---------- */
-function getUsers() {
-  try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; }
-  catch (e) { return {}; }
-}
-function saveUsers(users) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-// Hindi sine-save ang mismong password; hash lang.
-async function hash(text) {
-  if (window.crypto && crypto.subtle) {
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-  }
-  let h = 0; // fallback kung walang crypto.subtle
-  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
-  return "f" + h;
-}
 
 /* ---------- UI helpers ---------- */
 function setError(inputId, errId, text) {
@@ -40,7 +23,7 @@ function setError(inputId, errId, text) {
   $(inputId).classList.toggle("invalid", Boolean(text));
 }
 function clearErrors() {
-  setError("username", "usernameError", "");
+  setError("email", "emailError", "");
   setError("password", "passwordError", "");
   setError("confirm", "confirmError", "");
   setMessage("", "");
@@ -66,6 +49,32 @@ function setMode(next) {
   clearErrors();
 }
 
+// Isalin ang error code ng Firebase sa malinaw na mensahe
+function friendlyError(code) {
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return { field: null, text: "Incorrect email or password." };
+    case "auth/invalid-email":
+      return { field: "email", text: "Please enter a valid email address." };
+    case "auth/email-already-in-use":
+      return { field: "email", text: "This email is already registered. Try logging in." };
+    case "auth/weak-password":
+      return { field: "password", text: "Password must be at least 6 characters." };
+    case "auth/too-many-requests":
+      return { field: null, text: "Too many attempts. Please try again in a few minutes." };
+    case "auth/network-request-failed":
+      return { field: null, text: "No internet connection. Please try again." };
+    case "auth/operation-not-allowed":
+      return { field: null, text: "Email/Password sign-in is not enabled yet in Firebase." };
+    case "auth/unauthorized-domain":
+      return { field: null, text: "This website's domain is not authorized in Firebase yet." };
+    default:
+      return { field: null, text: "Something went wrong. Please try again." };
+  }
+}
+
 /* ---------- events ---------- */
 $("switchLink").addEventListener("click", e => {
   e.preventDefault();
@@ -85,13 +94,13 @@ form.addEventListener("submit", async e => {
   e.preventDefault();
   clearErrors();
 
-  const username = $("username").value.trim();
+  const email = $("email").value.trim();
   const password = $("password").value;
   const confirm = $("confirm").value;
   let ok = true;
 
-  if (!/^[A-Za-z0-9_.]{3,30}$/.test(username)) {
-    setError("username", "usernameError", "3-30 characters: letters, numbers, _ or . only.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setError("email", "emailError", "Please enter a valid email address.");
     ok = false;
   }
   if (password.length < 6) {
@@ -104,39 +113,28 @@ form.addEventListener("submit", async e => {
   }
   if (!ok) return;
 
-  const users = getUsers();
-  const key = username.toLowerCase();
-  const pwHash = await hash(password);
-
-  if (mode === "register") {
-    if (users[key]) {
-      setError("username", "usernameError", "Username is already taken.");
-      return;
-    }
-    users[key] = { name: username, pw: pwHash };
-    saveUsers(users);
-    setMode("login");
-    $("username").value = username;
-    setMessage("Account created! You can log in now.", "ok");
-    return;
-  }
-
-  // login
-  if (!users[key] || users[key].pw !== pwHash) {
-    setMessage("Incorrect username or password.", "err");
-    return;
-  }
+  const btn = $("submitBtn");
+  btn.disabled = true;
+  setMessage(mode === "register" ? "Creating your account…" : "Logging in…", "");
 
   try {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-    // Remember me: nananatili kahit isara ang browser. Kung hindi, hanggang mag-close lang ng tab.
-    (($("remember").checked) ? localStorage : sessionStorage).setItem(SESSION_KEY, users[key].name);
-  } catch (err) {
-    setMessage("Can't save your login in this browser.", "err");
-    return;
-  }
+    // Remember me: nananatili ang login kahit isara ang browser. Kung hindi, hanggang sa pagsara ng tab lang.
+    const remember = mode === "register" ? true : $("remember").checked;
+    await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
 
-  setMessage("Logged in! Redirecting…", "ok");
-  window.location.replace(AFTER_LOGIN);
+    if (mode === "register") {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+
+    setMessage(mode === "register" ? "Account created! Redirecting…" : "Logged in! Redirecting…", "ok");
+    window.location.replace(AFTER_LOGIN);
+  } catch (err) {
+    const { field, text } = friendlyError(err.code);
+    if (field === "email") setError("email", "emailError", text);
+    else if (field === "password") setError("password", "passwordError", text);
+    else setMessage(text, "err");
+    btn.disabled = false;
+  }
 });
