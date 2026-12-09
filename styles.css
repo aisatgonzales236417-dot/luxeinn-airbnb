@@ -1,7 +1,7 @@
 :root {
-  --navy: #1a1919;;
-  --navy-dark: #3c3434;;
-  --aqua: #1a1919;;
+  --navy: #1a1919;
+  --navy-dark: #3c3434;
+  --aqua: #1a1919;
   --sand: #f6f1e7;
   --ink: #1d2733;
   --muted: #5d6b7a;
@@ -259,5 +259,3 @@ h1, h2, h3 { font-family: 'Playfair Display', Georgia, serif; line-height: .8; }
   .about-visuals { grid-template-rows: 150px 150px; }
   .lb-prev { left: 6px; } .lb-next { right: 6px; }
 }
-
-
