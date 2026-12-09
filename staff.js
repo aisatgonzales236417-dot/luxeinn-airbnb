@@ -1,0 +1,206 @@
+/* Staff page: access gate, reservation management, QR verification, check-in */
+(function () {
+  const C = LuxeCore;
+  const $ = id => document.getElementById(id);
+  let scanStream = null, scanTimer = null;
+
+  function note(el, kind, text) {
+    el.className = "notice " + kind;
+    el.textContent = text;
+  }
+
+  /* ---------- access control ---------- */
+  function showGate() {
+    stopScan();
+    $("app").classList.add("hidden");
+    $("app").querySelectorAll("#listBody, #stats, #verifyResult").forEach(el => { el.innerHTML = ""; }); // leave nothing behind
+    $("signOutLink").classList.add("hidden");
+    $("gate").classList.remove("hidden");
+    $("pin").value = "";
+  }
+  function showApp() {
+    $("gate").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("signOutLink").classList.remove("hidden");
+    $("verifyResult").innerHTML = '<p class="empty">Verification result will appear here.</p>';
+    renderList();
+  }
+  // Every action re-checks authorization (e.g. session expired in another tab).
+  function guard() {
+    if (C.isStaff()) return true;
+    showGate();
+    note($("gateMsg"), "bad", "Your session ended. Please sign in again.");
+    $("gateMsg").classList.remove("hidden");
+    return false;
+  }
+
+  $("gateForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const r = await C.signIn($("pin").value);
+    if (r.ok) { $("gateMsg").classList.add("hidden"); showApp(); }
+    else { note($("gateMsg"), "bad", r.error); $("gateMsg").classList.remove("hidden"); }
+  });
+  $("signOutLink").addEventListener("click", e => { e.preventDefault(); C.signOut(); showGate(); });
+
+  /* ---------- tabs ---------- */
+  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+    if (!guard()) return;
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === t));
+    ["list", "verify", "settings"].forEach(n => $("tab-" + n).classList.toggle("hidden", n !== t.dataset.tab));
+    if (t.dataset.tab !== "verify") stopScan();
+    if (t.dataset.tab === "list") renderList();
+  }));
+
+  /* ---------- reservations list ---------- */
+  function renderList() {
+    const all = C.listAll();
+    if (!all) { guard(); return; }
+    const count = s => all.filter(r => r.status === s).length;
+    $("stats").innerHTML = [
+      ["Total", all.length], ["Pending", count("pending")], ["Confirmed", count("confirmed")],
+      ["Checked in", count("checked_in")]
+    ].map(s => '<div class="stat"><strong>' + s[1] + "</strong><span>" + s[0] + "</span></div>").join("");
+
+    const f = $("filter").value;
+    const rows = all.filter(r => f === "all" || r.status === f);
+    if (!rows.length) { $("listBody").innerHTML = '<p class="empty">No reservations yet.</p>'; return; }
+
+    $("listBody").innerHTML = "<table><thead><tr><th>Ref</th><th>Guest</th><th>Stay</th><th>Guests</th><th>Status</th><th>Actions</th></tr></thead><tbody>" +
+      rows.map(r => {
+        const acts = [];
+        if (r.status === "pending") {
+          acts.push(btn(r.ref, "confirmed", "Approve", ""), btn(r.ref, "rejected", "Reject", "btn-danger"));
+        }
+        if (r.status === "confirmed") {
+          acts.push('<button class="btn btn-xs" data-checkin="' + C.esc(r.ref) + '">Check in</button>');
+        }
+        if (r.status === "checked_in") acts.push(btn(r.ref, "checked_out", "Check out", ""));
+        if (["pending", "confirmed"].includes(r.status)) acts.push(btn(r.ref, "cancelled", "Cancel", "btn-ghost"));
+        return "<tr><td><strong>" + C.esc(r.ref) + "</strong></td>" +
+          "<td>" + C.esc(r.fullName) + "<br><small>" + C.esc(r.email) + "<br>" + C.esc(r.phone) + "</small></td>" +
+          "<td>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "<br><small>" + r.nights + " night(s) · " + C.fmtMoney(r.total) + "</small></td>" +
+          "<td>" + r.guests + "</td>" +
+          '<td><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></td>" +
+          "<td>" + (acts.join("") || "—") + "</td></tr>";
+      }).join("") + "</tbody></table>";
+  }
+  function btn(ref, status, label, cls) {
+    return '<button class="btn btn-xs ' + cls + '" data-ref="' + C.esc(ref) + '" data-status="' + status + '">' + label + "</button>";
+  }
+  $("filter").addEventListener("change", renderList);
+
+  $("listBody").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || !guard()) return;
+    let r;
+    if (b.dataset.status) {
+      if (b.dataset.status === "cancelled" && !confirm("Cancel this reservation?")) return;
+      if (b.dataset.status === "rejected" && !confirm("Reject this reservation?")) return;
+      r = C.updateStatus(b.dataset.ref, b.dataset.status);
+    } else if (b.dataset.checkin) {
+      r = C.recordCheckIn(b.dataset.checkin);
+    } else return;
+    const msg = $("listMsg");
+    msg.classList.remove("hidden");
+    note(msg, r.ok ? "ok" : "bad", r.ok ? "Saved: " + r.reservation.ref + " is now " + C.STATUS_LABEL[r.reservation.status] + "." : r.error);
+    renderList();
+  });
+
+  $("csvBtn").addEventListener("click", () => {
+    const all = C.listAll();
+    if (!all) { guard(); return; }
+    const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const head = ["Ref", "Name", "Email", "Phone", "Check-in", "Check-out", "Guests", "Nights", "Total", "Status", "Created", "Checked in at"];
+    const lines = [head.map(q).join(",")].concat(all.map(r =>
+      [r.ref, r.fullName, r.email, r.phone, r.checkIn, r.checkOut, r.guests, r.nights, r.total, r.status, r.createdAt, r.checkedInAt || ""].map(q).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
+    a.download = "luxeinn-reservations.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  /* ---------- QR verification + check-in ---------- */
+  function verify() {
+    if (!guard()) return;
+    const box = $("verifyResult");
+    const out = C.verifyQr($("qrInput").value);
+    if (!out.ok) {
+      box.innerHTML = '<div class="notice bad" role="alert"><strong>✕ Rejected.</strong> ' + C.esc(out.error) + "</div>";
+      return;
+    }
+    const r = out.reservation;
+    box.innerHTML = '<div class="notice ok"><strong>✓ Valid reservation</strong></div>' +
+      '<div class="res-card" style="margin-top:12px"><p class="ref-code">' + C.esc(r.ref) + "</p>" +
+      '<p><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></p><dl>" +
+      "<dt>Guest</dt><dd>" + C.esc(r.fullName) + "</dd>" +
+      "<dt>Stay</dt><dd>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "</dd>" +
+      "<dt>Guests</dt><dd>" + r.guests + "</dd>" +
+      "<dt>Contact</dt><dd>" + C.esc(r.phone) + "</dd></dl>" +
+      (r.status === "confirmed"
+        ? '<button class="btn" id="doCheckIn" data-ref="' + C.esc(r.ref) + '">Record check-in</button><div id="ciMsg"></div>'
+        : '<div class="notice info">Already checked in' + (r.checkedInAt ? " at " + C.esc(new Date(r.checkedInAt).toLocaleString()) : "") + ".</div>") +
+      "</div>";
+  }
+  $("verifyBtn").addEventListener("click", verify);
+  $("qrInput").addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
+  $("verifyResult").addEventListener("click", e => {
+    const b = e.target.closest("#doCheckIn");
+    if (!b || !guard()) return;
+    const r = C.recordCheckIn(b.dataset.ref);
+    if (r.ok) {
+      b.remove();
+      $("ciMsg").innerHTML = '<div class="notice ok">✓ Check-in recorded for ' + C.esc(r.reservation.fullName) + ".</div>";
+    } else {
+      $("ciMsg").innerHTML = '<div class="notice bad">' + C.esc(r.error) + "</div>";
+    }
+  });
+
+  /* camera scanning (works where the browser supports BarcodeDetector, e.g. Chrome on Android) */
+  function stopScan() {
+    clearTimeout(scanTimer);
+    if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+    $("scanVideo").classList.add("hidden");
+  }
+  $("camBtn").addEventListener("click", async () => {
+    if (!guard()) return;
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
+      $("verifyResult").innerHTML = '<div class="notice info">Camera scanning isn\'t supported in this browser. Type or paste the code instead.</div>';
+      return;
+    }
+    try {
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    } catch (err) {
+      $("verifyResult").innerHTML = '<div class="notice bad">Camera permission was denied.</div>';
+      return;
+    }
+    const video = $("scanVideo");
+    video.srcObject = scanStream;
+    video.classList.remove("hidden");
+    await video.play();
+    const det = new BarcodeDetector({ formats: ["qr_code"] });
+    const tick = async () => {
+      if (!scanStream) return;
+      try {
+        const codes = await det.detect(video);
+        if (codes.length) { $("qrInput").value = codes[0].rawValue; stopScan(); verify(); return; }
+      } catch (e) { /* keep trying */ }
+      scanTimer = setTimeout(tick, 300);
+    };
+    tick();
+  });
+
+  /* ---------- settings ---------- */
+  $("pinForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (!guard()) return;
+    const msg = $("pinMsg");
+    msg.classList.remove("hidden");
+    const r = await C.changePin($("oldPin").value, $("newPin").value);
+    note(msg, r.ok ? "ok" : "bad", r.ok ? "PIN updated for this browser." : r.error);
+    if (r.ok) { $("oldPin").value = ""; $("newPin").value = ""; }
+  });
+
+  // Start: no authorization → gate only.
+  if (C.isStaff()) showApp(); else showGate();
+})();
