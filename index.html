@@ -37,10 +37,6 @@
           </div>
         </div>
         <a href="luxeinn_booking.html" class="btn btn-small" data-book>Book Now</a>
-        <span class="auth" id="authArea">
-          <a href="login.html" id="loginLink" class="btn btn-small">Log In</a>
-          <a href="login.html" id="logoutLink" class="btn btn-small" style="display:none">Log Out</a>
-        </span>
       </nav>
     </div>
   </header>
@@ -294,43 +290,5 @@
 
   <script src="script.js"></script>
 
-  <script type="module">
-    // Log In / Log Out sa navbar, gamit ang Firebase Authentication.
-    import { auth } from "./firebase-config.js";
-    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-    const loginLink = document.getElementById("loginLink");
-    const logoutLink = document.getElementById("logoutLink");
-
-    // Awtomatikong nag-a-update kapag nag-login o nag-logout
-    let currentUser = null;
-    const firstState = new Promise(resolve => {
-      onAuthStateChanged(auth, user => {
-        currentUser = user;
-        loginLink.style.display = user ? "none" : "";
-        logoutLink.style.display = user ? "" : "none";
-        logoutLink.title = user ? (user.email || "") : "";
-        resolve(user);
-      });
-    });
-
-    // Kailangan munang mag-login bago makapag-book
-    document.querySelectorAll("[data-book]").forEach(link => {
-      link.addEventListener("click", async e => {
-        e.preventDefault();
-        const target = link.getAttribute("href");
-        await firstState; // hintayin munang malaman kung naka-login
-        window.location.href = currentUser
-          ? target
-          : "login.html?next=" + encodeURIComponent(target);
-      });
-    });
-
-    logoutLink.addEventListener("click", async e => {
-      e.preventDefault();
-      try { await signOut(auth); } catch (err) {}
-      window.location.replace("login.html");
-    });
-  </script>
 </body>
 </html>
