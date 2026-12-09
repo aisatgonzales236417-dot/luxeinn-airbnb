@@ -1,5 +1,3 @@
-
-
 const CONFIG = {
   dailyRate: 2100,      
   includedGuests: 2,    
@@ -115,6 +113,7 @@ document.addEventListener("keydown", e => {
 
 /* ---------- Availability calendar ---------- */
 const reserved = new Set(CONFIG.reservedDates);
+window.luxeSetReserved = dates => { dates.forEach(d => reserved.add(d)); renderCalendar(); };
 const calGrid = $("calGrid");
 const calTitle = $("calTitle");
 const today = new Date();
