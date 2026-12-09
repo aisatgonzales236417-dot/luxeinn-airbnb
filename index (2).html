@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LuxeInn Staycation — Premium Condo Staycation ✨</title>
+  <meta name="description" content="Sample landing page for a whole private resort rental: pools, function hall, kitchen, videoke and more. Replace this text with your own.">
+  <meta name="theme-color" content="#063b75">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="" href="login.css">
+</head>
+<body>
+  
+
+  <!-- NAVIGATION -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="brand">
+        <img src="logo (2).jpg" alt="Site Logo" width="50">
+        <span class="brand-name">LuxeInn Staycation</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links" id="navLinks">
+        <a href="#home">Home</a>
+        <a href="#gallery">Gallery</a>
+        <a href="#amenities">Amenities</a>
+        <div class="dropdown">
+          <button class="dropdown-btn" type="button">More ▾</button>
+          <div class="dropdown-menu">
+            <a href="#about">About</a>
+            <a href="#availability">Availability</a>
+            <a href="#faq">FAQ</a>
+            <a href="#contact">Contact</a>
+            <a href="login.html">Log Out</a>
+          </div>
+        </div>
+        <a href="luxeinn_booking.html" class="btn btn-small">Book Now</a>
+        <span class="auth" id="authArea"></span>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+      <p class="eyebrow">✨𝐄𝐯𝐞𝐫𝐲 𝐜𝐨𝐫𝐧𝐞𝐫 𝐢𝐬 𝐰𝐨𝐫𝐭𝐡 𝐭𝐡𝐞 𝐬𝐭𝐚𝐲! 🤍</p>
+      <h1>LuxeInn <br>Staycation</h1>
+      <p class="hero-sub">Whether you’re planning a family trip, a romantic escape, or a weekend with friends, this is the perfect place to unwind.</p>
+      <a href="luxeinn_booking.html" class="btn">Book Your Stay Now</a>
+      <div class="hero-stats">
+        <div><strong>6</strong><span>Guests included</span></div>
+        <div><strong>2</strong><span>Swimming pools</span></div>
+        <div><strong>1</strong><span>A/C rooms</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section" id="about">
+    <div class="container about-grid">
+      <div>
+        <p class="eyebrow dark">About us</p>
+        <h2>Your relaxing escape awaits at LuxeInn Staycation. 🤍</h2>
+        <p class="lead">Reserve now for an every moment are made together memorable.</p>
+        <p>LuxeInn is a premium condo staycation with stunning views, elegant interiors, and cozy amenities.</p>
+        <ul class="check-list">
+          <li><strong>Two swimming pools</strong> — an adult pool with a slide and a shallow kiddie pool.</li>
+          <li><strong>Natural hot spring water</strong> for a relaxing soak.</li>
+          <li><strong>Air-conditioned rooms</strong> with private bathrooms.</li>
+          <li><strong>Function &amp; dining areas</strong> for celebrations and meetings.</li>
+          <li><strong>Entertainment</strong> — unlimited videoke.</li>
+          <li><strong>Kitchen, Wi-Fi &amp; parking</strong> all included.</li>
+        </ul>
+      </div>
+      <div class="about-visuals">
+        <div class="visual v1"><span>🏊 Pool<img src="Hottt/IMG_20261208_113454_062.webp"> </span></div>
+        
+        
+        <div class="visual v2"><span>🍳 Kitchen <img src="Hottt/kt(1).webp"> </span></div>
+        <div class="visual v3"><span>🚿 Hot & Cold Shower <img src="Hottt/coke(1).webp"></span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="section alt" id="gallery">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow dark">Resort highlights</p>
+        <h2>Gallery</h2>
+        <p>Click any tile to view it larger. These tiles are placeholders — swap in your own photos (see the README comment in <code>script.js</code>).</p>
+      </div>
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </div>
+
+  <!-- AMENITIES -->
+  <section class="section" id="amenities">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow dark">What’s included</p>
+        <h2>Amenities &amp; Facilities</h2>
+        <p>Indulge in comfort and style at LuxeInn—premium condo staycation with stunning views, elegant interiors, and cozy amenities. Where every stay feels like a five-star retreat. ✨.</p>
+      </div>
+      <div class="card-grid">
+        <article class="card">
+          <div class="card-icon">🏊</div>
+          <h3>Swimming &amp; Relaxation</h3>
+          <p>1 adult pool, 1 kiddie pool and playground.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🛏️</div>
+          <h3>Accommodation</h3>
+          <p>air-conditioned rooms and an air-conditioned function hall.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🍽️</div>
+          <h3>Kitchen &amp; Dining</h3>
+          <p>Kitchen, dining area, refrigerator, water dispenser, long tables and 4 chairs.</p>
+        </article>
+        <article class="card">
+          <div class="card-icon">🎤</div>
+          <h3>Entertainment &amp; Convenience</h3>
+          <p>Videoke, free Wi-Fi and secure parking.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEES -->
+  <section class="section alt" id="fees">
+    <div class="container narrow">
+      <div class="section-head">
+        <p class="eyebrow dark">Good to know</p>
+        <h2>Exclusions &amp; Additional Fees</h2>
+        <p>Paid separately on arrival and not included in the base rate.</p>
+      </div>
+      <ul class="fee-list">
+        <li><strong>Excess guests:</strong> an additional fee per person beyond the agreed headcount (adults and kids).</li>
+        <li><strong>Initial payment:</strong> choose half payment or full payment online. Cancellation and refund terms are shown at booking. <em>(Sample text — replace with your own policy.)</em></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- AVAILABILITY -->
+  <section class="section" id="availability">
+    <div class="container narrow">
+      <div class="section-head">
+        <p class="eyebrow dark">Plan your date</p>
+        <h2>Check Availability</h2>
+        <p>The premium condo is reserved by one group at a time. Red dates are already reserved.</p>
+      </div>
+      <div class="calendar" id="calendar">
+        <div class="cal-head">
+          <button type="button" id="prevMonth" aria-label="Previous month">‹</button>
+          <strong id="calTitle">Loading…</strong>
+          <button type="button" id="nextMonth" aria-label="Next month">›</button>
+        </div>
+        <div class="cal-weekdays">
+          <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-legend">
+          <span><i class="dot free"></i>Available</span>
+          <span><i class="dot booked"></i>Reserved</span>
+          <span><i class="dot past"></i>Past</span>
+        </div>
+      </div>
+      <p class="center"><a href="#estimate" class="btn">Book a date</a></p>
+    </div>
+  </section>
+
+  
+  
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="container narrow">
+      <div class="section-head">
+        <p class="eyebrow dark">Questions</p>
+        <h2>Frequently Asked Questions</h2>
+      </div>
+      <div class="faq" id="faqList">
+        <details>
+          <summary>Do we get the premium condo ?</summary>
+          <p>Yes. The staycation is reserved by one group per schedule. You don’t choose separate rooms, cottages or packages.</p>
+        </details>
+        <details>
+          <summary>How much is the rate?</summary>
+          <p>See the “Estimate Your Stay” section for the daily rate, the included guest count and the fee per extra guest.</p>
+        </details>
+        <details>
+          <summary>What are the check-in and check-out times?</summary>
+          <p>You pick your check-in date and time. Check-out is automatically 22 hours later (for example, 8:00 AM check-in → 6:00 AM check-out). <em>(Sample policy.)</em></p>
+        </details>
+        <details>
+          <summary>How do I pay?</summary>
+          <p>After booking, pay online by half payment (50%) or full payment. A remaining balance can be paid later online or at the resort. <em>(Sample policy.)</em></p>
+        </details>
+        <details>
+          <summary>Can I cancel or reschedule?</summary>
+          <p>Send a request to the resort team. A reschedule keeps the same number of days and needs an available date. <em>(Sample policy.)</em></p>
+        </details>
+        <details>
+          <summary>Are there other fees?</summary>
+          <p>Yes — see “Exclusions &amp; Additional Fees” above. Those are paid separately on arrival.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section alt" id="contact">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow dark">Get in touch</p>
+        <h2>Contact &amp; Location</h2>
+        <p>Send us an inquiry or reach us with the details below.</p>
+      </div>
+      <div class="contact-grid">
+        <div class="contact-card">
+          <h3>Reach Us</h3>
+          <p><strong>Contact number:</strong> <a href="tel:+630000000000">0906 272 9071</a></p>
+          <p><strong>Email:</strong> <a href="mailto:hello@gmail.com">luxeinvilla@gmail.com</a></p>
+          <p><strong>Location:</strong> SMDC Hope Residences San Agustin, Trece Martires, Philippines, 4109</p>
+          <p class="fineprint">All details above are placeholders. Replace them with your real business information.</p>
+          <form class="contact-form" id="contactForm" novalidate>
+            <input type="text" id="cName" placeholder="Your name" required>
+            <input type="email" id="cEmail" placeholder="Your email" required>
+            <textarea id="cMsg" rows="3" placeholder="Preferred date, number of guests, questions…" required></textarea>
+            <button type="submit" class="btn">Send Inquiry</button>
+            <p class="form-status" id="formStatus" role="status"></p>
+          </form>
+        </div>
+        <div class="map-box">
+          <div class="map-placeholder">
+            <span>📍</span>
+            <p>SMDC Hope Residences San Agustin, Trece Martires, Philippines, 4109</p>
+            <a href="/products">
+              <img src="10.jpg" a href="https://google.com" target="_blank" rel="https://maps.app.goo.gl/h7ynXpU9VryNsED37">
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-grid">
+      <div>
+        <div class="brand light">
+          <img src="logo (2).jpg" alt="Site Logo" width="30">
+
+          <span class="brand-name">LuxeInn Staycation</span>
+        </div>
+        <p>Where every stay feels like a five-star retreat. ✨.</p>
+      </div>
+      <div>
+        <h4>Quick Links</h4>
+        <ul>
+          <li><a href="#gallery">Gallery</a></li>
+          <li><a href="#amenities">Amenities</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact Info</h4>
+        <ul>
+          <li>SMDC Hope Residences San Agustin, Trece Martires, Philippines, 4109</li>
+          <li>0906 272 9071</li>
+          <li>luxeinvilla@gmail.com</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Follow Us</h4>
+        <ul>
+          <li><a href="https://www.facebook.com/share/1DiLn7Qk7r/">Facebook</a></li>
+          <li><a href="https://www.instagram.com/luxeinn_ph?avpt=MTgyb3I0NnQ1dWNn">Instagram</a></li>
+          <li><a href="https://www.tiktok.com/@luxeinn_ph?_r=1&_t=ZS-9BwW06s1zQy">TikTok</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="copyright">© <span id="year"></span> LuxeInn Staycation — Premium Condo Staycation. All rights reserved.</p>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="Photo viewer">
+    <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">❮</button>
+    <div class="lb-stage" id="lbStage"></div>
+    <button class="lb-nav lb-next" id="lbNext" aria-label="Next photo">❯</button>
+    <p class="lb-caption" id="lbCaption"></p>
+  </div>
+
+
+  
+  
+
+  <style>
+    body {
+      background-image: url('#');
+    }
+    </style>
+
+  <script src="script.js"></script>
+</body>
+</html>
