@@ -294,32 +294,24 @@
 
   <script src="script.js"></script>
 
-  <script>
-    // Log In / Log Out sa navbar.
-    // Ilagay dito ang key na sine-save ng login.js kapag successful ang login.
-    // (Naka-list ang ilang karaniwang pangalan para tumama kahit hindi pa sigurado.)
-    const SESSION_KEYS = ["loggedInUser", "currentUser", "user", "username", "isLoggedIn"];
-
-    function isLoggedIn() {
-      try {
-        return SESSION_KEYS.some(k => localStorage.getItem(k) || sessionStorage.getItem(k));
-      } catch (err) { return false; }
-    }
+  <script type="module">
+    // Log In / Log Out sa navbar, gamit ang Firebase Authentication.
+    import { auth } from "./firebase-config.js";
+    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
     const loginLink = document.getElementById("loginLink");
     const logoutLink = document.getElementById("logoutLink");
-    const loggedIn = isLoggedIn();
-    loginLink.style.display = loggedIn ? "none" : "";
-    logoutLink.style.display = loggedIn ? "" : "none";
 
-    logoutLink.addEventListener("click", function (e) {
+    // Awtomatikong nag-a-update kapag nag-login o nag-logout
+    onAuthStateChanged(auth, user => {
+      loginLink.style.display = user ? "none" : "";
+      logoutLink.style.display = user ? "" : "none";
+      logoutLink.title = user ? (user.email || "") : "";
+    });
+
+    logoutLink.addEventListener("click", async e => {
       e.preventDefault();
-      try {
-        SESSION_KEYS.forEach(k => {
-          localStorage.removeItem(k);
-          sessionStorage.removeItem(k);
-        });
-      } catch (err) {}
+      try { await signOut(auth); } catch (err) {}
       window.location.replace("login.html");
     });
   </script>
