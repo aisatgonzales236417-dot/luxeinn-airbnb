@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Staff — LuxeInn Staycation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="app">
+
+  <header class="app-nav">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <img src="logo (2).jpg" alt="LuxeInn logo" width="40">
+        <span class="brand-name">LuxeInn Staff</span>
+      </a>
+      <nav class="links">
+        <a href="index.html">Public site</a>
+        <a href="#" id="signOutLink" class="hidden">Staff sign out</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="container">
+
+      <!-- ACCESS GATE: shown to anyone without staff authorization. No reservation data is rendered here. -->
+      <section class="panel gate" id="gate">
+        <h1 style="font-size:1.7rem">Staff access only</h1>
+        <p class="sub" style="margin-bottom:16px">This page is for authorized LuxeInn staff. Please sign in to continue.</p>
+        <form id="gateForm" novalidate>
+          <div class="field">
+            <label for="pin">Staff PIN</label>
+            <input id="pin" type="password" autocomplete="current-password">
+          </div>
+          <div id="gateMsg" class="notice bad hidden" role="alert"></div>
+          <p style="margin-top:16px"><button class="btn" type="submit">Sign in</button></p>
+        </form>
+      </section>
+
+      <!-- DASHBOARD: only built after a successful sign-in -->
+      <div id="app" class="hidden">
+        <h1>Reservations</h1>
+        <p class="sub">Manage requests, verify QR codes and record guest arrivals.</p>
+
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="list">Reservations</button>
+          <button class="tab" data-tab="verify">QR check-in</button>
+          <button class="tab" data-tab="settings">Settings</button>
+        </div>
+
+        <!-- LIST -->
+        <section id="tab-list">
+          <div class="stats" id="stats"></div>
+          <div class="panel">
+            <div class="row" style="justify-content:space-between;margin-bottom:14px">
+              <div class="row">
+                <label for="filter" style="font-size:.88rem;font-weight:500">Show</label>
+                <select id="filter" style="width:auto">
+                  <option value="all">All</option>
+                  <option value="pending">Pending</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="checked_in">Checked in</option>
+                  <option value="checked_out">Checked out</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </div>
+              <button class="btn btn-ghost btn-xs" id="csvBtn" type="button">Download CSV</button>
+            </div>
+            <div id="listMsg" class="notice hidden" role="status"></div>
+            <div class="table-wrap"><div id="listBody"></div></div>
+          </div>
+        </section>
+
+        <!-- VERIFY -->
+        <section id="tab-verify" class="hidden">
+          <div class="grid-2">
+            <div class="panel">
+              <h2>Verify a QR code</h2>
+              <p class="sub" style="margin-bottom:12px">Scan with the camera, or type / paste the code under the guest's QR.</p>
+              <div class="field">
+                <label for="qrInput">QR code text</label>
+                <input id="qrInput" type="text" placeholder="LUXEINN:LX-XXXXXX:XXXXXXXXXXXX" autocomplete="off">
+              </div>
+              <p class="row" style="margin-top:14px">
+                <button class="btn" id="verifyBtn" type="button">Verify</button>
+                <button class="btn btn-ghost" id="camBtn" type="button">Scan with camera</button>
+              </p>
+              <video id="scanVideo" class="scan-video hidden" playsinline muted></video>
+            </div>
+            <div class="panel" id="verifyResult">
+              <p class="empty">Verification result will appear here.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SETTINGS -->
+        <section id="tab-settings" class="hidden">
+          <div class="panel" style="max-width:480px">
+            <h2>Change staff PIN</h2>
+            <form id="pinForm" novalidate>
+              <div class="field"><label for="oldPin">Current PIN</label><input id="oldPin" type="password" autocomplete="off"></div>
+              <div class="field" style="margin-top:12px"><label for="newPin">New PIN (6+ characters)</label><input id="newPin" type="password" autocomplete="new-password"></div>
+              <div id="pinMsg" class="notice hidden" role="status"></div>
+              <p style="margin-top:16px"><button class="btn" type="submit">Update PIN</button></p>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="luxe-core.js"></script>
+  <script src="staff.js"></script>
+</body>
+</html>
