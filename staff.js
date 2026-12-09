@@ -1,6 +1,9 @@
 /* Staff page: access gate, reservation management, QR verification, check-in */
+import * as Core from "./luxe-core.js";
+import * as DB from "./luxe-db.js";
 (function () {
-  const C = LuxeCore;
+  const C = Object.assign({}, Core, DB);
+  let staffOn = false;   // kept in sync with Firebase Auth
   const $ = id => document.getElementById(id);
   let scanStream = null, scanTimer = null;
 
@@ -27,7 +30,7 @@
   }
   // Every action re-checks authorization (e.g. session expired in another tab).
   function guard() {
-    if (C.isStaff()) return true;
+    if (staffOn) return true;
     showGate();
     note($("gateMsg"), "bad", "Your session ended. Please sign in again.");
     $("gateMsg").classList.remove("hidden");
@@ -37,10 +40,10 @@
   $("gateForm").addEventListener("submit", async e => {
     e.preventDefault();
     const r = await C.signIn($("pin").value);
-    if (r.ok) { $("gateMsg").classList.add("hidden"); showApp(); }
+    if (r.ok) { $("gateMsg").classList.add("hidden"); }
     else { note($("gateMsg"), "bad", r.error); $("gateMsg").classList.remove("hidden"); }
   });
-  $("signOutLink").addEventListener("click", e => { e.preventDefault(); C.signOut(); showGate(); });
+  $("signOutLink").addEventListener("click", e => { e.preventDefault(); C.signOut(); });
 
   /* ---------- tabs ---------- */
   document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
@@ -52,8 +55,10 @@
   }));
 
   /* ---------- reservations list ---------- */
-  function renderList() {
-    const all = C.listAll();
+  async function renderList() {
+    $("listMsg").classList.add("hidden");
+    let all;
+    try { all = await C.listAll(); } catch (e) { all = null; note($("listMsg"), "bad", "Could not load reservations. Check your connection and the Firestore rules."); $("listMsg").classList.remove("hidden"); return; }
     if (!all) { guard(); return; }
     const count = s => all.filter(r => r.status === s).length;
     $("stats").innerHTML = [
@@ -89,16 +94,16 @@
   }
   $("filter").addEventListener("change", renderList);
 
-  $("listBody").addEventListener("click", e => {
+  $("listBody").addEventListener("click", async e => {
     const b = e.target.closest("button");
     if (!b || !guard()) return;
     let r;
     if (b.dataset.status) {
       if (b.dataset.status === "cancelled" && !confirm("Cancel this reservation?")) return;
       if (b.dataset.status === "rejected" && !confirm("Reject this reservation?")) return;
-      r = C.updateStatus(b.dataset.ref, b.dataset.status);
+      r = await C.updateStatus(b.dataset.ref, b.dataset.status);
     } else if (b.dataset.checkin) {
-      r = C.recordCheckIn(b.dataset.checkin);
+      r = await C.recordCheckIn(b.dataset.checkin);
     } else return;
     const msg = $("listMsg");
     msg.classList.remove("hidden");
@@ -106,8 +111,8 @@
     renderList();
   });
 
-  $("csvBtn").addEventListener("click", () => {
-    const all = C.listAll();
+  $("csvBtn").addEventListener("click", async () => {
+    const all = await C.listAll();
     if (!all) { guard(); return; }
     const q = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
     const head = ["Ref", "Name", "Email", "Phone", "Check-in", "Check-out", "Guests", "Nights", "Total", "Status", "Created", "Checked in at"];
@@ -121,10 +126,10 @@
   });
 
   /* ---------- QR verification + check-in ---------- */
-  function verify() {
+  async function verify() {
     if (!guard()) return;
     const box = $("verifyResult");
-    const out = C.verifyQr($("qrInput").value);
+    const out = await C.verifyQr($("qrInput").value);
     if (!out.ok) {
       box.innerHTML = '<div class="notice bad" role="alert"><strong>✕ Rejected.</strong> ' + C.esc(out.error) + "</div>";
       return;
@@ -144,10 +149,10 @@
   }
   $("verifyBtn").addEventListener("click", verify);
   $("qrInput").addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
-  $("verifyResult").addEventListener("click", e => {
+  $("verifyResult").addEventListener("click", async e => {
     const b = e.target.closest("#doCheckIn");
     if (!b || !guard()) return;
-    const r = C.recordCheckIn(b.dataset.ref);
+    const r = await C.recordCheckIn(b.dataset.ref);
     if (r.ok) {
       b.remove();
       $("ciMsg").innerHTML = '<div class="notice ok">✓ Check-in recorded for ' + C.esc(r.reservation.fullName) + ".</div>";
@@ -197,10 +202,11 @@
     const msg = $("pinMsg");
     msg.classList.remove("hidden");
     const r = await C.changePin($("oldPin").value, $("newPin").value);
-    note(msg, r.ok ? "ok" : "bad", r.ok ? "PIN updated for this browser." : r.error);
+    note(msg, r.ok ? "ok" : "bad", r.ok ? "PIN updated." : r.error);
     if (r.ok) { $("oldPin").value = ""; $("newPin").value = ""; }
   });
 
-  // Start: no authorization → gate only.
-  if (C.isStaff()) showApp(); else showGate();
+  // Show the dashboard only while Firebase says the staff account is signed in.
+  showGate();
+  C.onStaffChange(on => { staffOn = on; if (on) showApp(); else showGate(); });
 })();
