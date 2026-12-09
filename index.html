@@ -36,11 +36,7 @@
             <a href="#contact">Contact</a>
           </div>
         </div>
-        <a href="luxeinn_booking.html" class="btn btn-small">Book Now</a>
-        <span class="auth" id="authArea">
-          <a href="login.html" id="loginLink" class="btn btn-small">Log In</a>
-          <a href="login.html" id="logoutLink" class="btn btn-small" style="display:none">Log Out</a>
-        </span>
+        <a href="reserve.html" class="btn btn-small">Book Now</a>
       </nav>
     </div>
   </header>
@@ -52,7 +48,7 @@
       <p class="eyebrow">✨𝐄𝐯𝐞𝐫𝐲 𝐜𝐨𝐫𝐧𝐞𝐫 𝐢𝐬 𝐰𝐨𝐫𝐭𝐡 𝐭𝐡𝐞 𝐬𝐭𝐚𝐲! 🤍</p>
       <h1>LuxeInn <br>Staycation</h1>
       <p class="hero-sub">Whether you’re planning a family trip, a romantic escape, or a weekend with friends, this is the perfect place to unwind.</p>
-      <a href="luxeinn_booking.html" class="btn">Book Your Stay Now</a>
+      <a href="reserve.html" class="btn">Book Your Stay Now</a>
       <div class="hero-stats">
         <div><strong>6</strong><span>Guests included</span></div>
         <div><strong>2</strong><span>Swimming pools</span></div>
@@ -170,7 +166,7 @@
           <span><i class="dot past"></i>Past</span>
         </div>
       </div>
-      <p class="center"><a href="luxeinn_booking.html" class="btn">Book a date</a></p>
+      <p class="center"><a href="reserve.html" class="btn">Book a date</a></p>
     </div>
   </section>
 
@@ -261,6 +257,7 @@
           <li><a href="#gallery">Gallery</a></li>
           <li><a href="#amenities">Amenities</a></li>
           <li><a href="#contact">Contact</a></li>
+          <li><a href="staff.html">Staff</a></li>
         </ul>
       </div>
       <div>
@@ -295,25 +292,9 @@
   <script src="script.js"></script>
 
   <script type="module">
-    // Log In / Log Out sa navbar, gamit ang Firebase Authentication.
-    import { auth } from "./firebase-config.js";
-    import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-
-    const loginLink = document.getElementById("loginLink");
-    const logoutLink = document.getElementById("logoutLink");
-
-    // Awtomatikong nag-a-update kapag nag-login o nag-logout
-    onAuthStateChanged(auth, user => {
-      loginLink.style.display = user ? "none" : "";
-      logoutLink.style.display = user ? "" : "none";
-      logoutLink.title = user ? (user.email || "") : "";
-    });
-
-    logoutLink.addEventListener("click", async e => {
-      e.preventDefault();
-      try { await signOut(auth); } catch (err) {}
-      window.location.replace("login.html");
-    });
+    // Load reserved dates from the shared database so the calendar matches real bookings.
+    import { blockedDates } from "./luxe-db.js";
+    try { const set = await blockedDates(); window.luxeSetReserved([...set]); } catch (e) { /* keep default dates */ }
   </script>
 </body>
 </html>
