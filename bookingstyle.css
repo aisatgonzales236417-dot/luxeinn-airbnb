@@ -1,0 +1,31 @@
+:root{--green:#1a1919;--gold:#b88728;--cream:#fff9ed;--ink:#24190e}
+*{box-sizing:border-box}
+body{margin:0;background:#423c33;color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+header{background:var(--green);color:#fff8e8;text-align:center;padding:22px 16px}
+.logo{font-family:Arial,sans-serif;letter-spacing:7px;font-size:clamp(25px,5vw,42px);font-weight:500}
+.tag{font-style:italic;color:#e9c879;margin-top:6px}
+main{width:min(1100px,94%);margin:24px auto 50px}
+.hero{overflow:hidden;border-radius:18px;box-shadow:0 8px 24px #39240d25;background:#fff}
+.hero img{display:block;width:100%;height:auto}
+.intro{text-align:center;padding:22px 16px 8px}
+h1{margin:0;color:var(--green);font-size:clamp(27px,5vw,42px)}
+.intro p{margin:8px 0;color:#70552b}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;margin-top:22px;align-items:start}
+.panel{background:var(--cream);border:1px solid #dfc58d;border-radius:16px;padding:22px;box-shadow:0 5px 16px #39240d12}
+h2{color:var(--green);margin:0 0 17px;font-size:25px}
+label{display:block;font-weight:bold;margin:13px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbb98f;border-radius:9px;background:#fff;font:16px Arial,sans-serif;color:#24190e}
+input:focus,select:focus,textarea:focus{outline:2px solid #c99b3c;border-color:transparent}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rate{border:1px solid #d4bb82;border-radius:12px;padding:13px;background:white;cursor:pointer;display:block}
+.rate:has(input:checked){border:2px solid var(--green);background:#f2f6ed}
+.rate input{width:auto;margin-right:6px}
+.rate strong{display:block;color:var(--green);font-size:21px;margin-top:6px}
+.small{font:13px Arial,sans-serif;color:#6e6049}
+.summary{background:#173e23;color:#fff8e8;border-radius:13px;padding:18px;margin-top:18px}
+.summary h3{margin:0 0 10px;color:#f2d28b}
+.total{font-size:30px;font-weight:bold;color:#f2d28b}
+button{width:100%;border:0;border-radius:10px;padding:14px 18px;background:#b88728;color:#fff;font-size:17px;font-weight:bold;cursor:pointer;margin-top:18px}
+button:hover{background:#96691b}
+.note{font:13px/1.5 Arial,sans-serif;color:#fff9ed;margin-top:12px}
+footer{text-align:center;background:#1a1919;color:#fff2d5;padding:7px 16px;font:16px Arial,sans-serif}
