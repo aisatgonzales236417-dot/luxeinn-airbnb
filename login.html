@@ -11,15 +11,18 @@
 </head>
 <body>
   <main class="card">
-    <a href="index.html" class="back">&larr; Back to home</a>
+    <a href="index.html" class="brand">
+      <img src="logo (2).jpg" alt="LuxeInn logo" onerror="this.style.display='none'">
+      <span>LuxeInn Staycation</span>
+    </a>
     <h1 id="formTitle">Welcome Back</h1>
     <p class="subtitle" id="formSubtitle">Please log in to your account</p>
 
     <form id="loginForm" novalidate>
       <div class="field">
-        <label for="username">Username</label>
-        <input type="text" id="username" placeholder="Enter your username" autocomplete="username" maxlength="30">
-        <small class="error" id="usernameError"></small>
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="Enter your email" autocomplete="email" maxlength="100">
+        <small class="error" id="emailError"></small>
       </div>
 
       <div class="field">
@@ -48,8 +51,9 @@
     </form>
 
     <p class="signup"><span id="switchText">Wala pang account?</span> <a href="#" id="switchLink">Mag-register</a></p>
+    <a href="index.html" class="back">&larr; Back to home</a>
   </main>
 
-  <script src="login.js"></script>
+  <script type="module" src="login.js"></script>
 </body>
 </html>
