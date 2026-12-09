@@ -1,28 +1,19 @@
-/* =========================================================
-   Azure Hollow Private Resort — sample landing page script
-   ---------------------------------------------------------
-   EDIT THE CONFIG BELOW to match your own resort.
 
-   README: using real photos in the gallery
-   Add an `image` field to any item in CONFIG.gallery, e.g.
-     { label: "Swimming pool", image: "images/pool.jpg", ... }
-   Tiles and the lightbox will use the photo automatically.
-   ========================================================= */
 
 const CONFIG = {
-  dailyRate: 2100,      // base price per day (PHP)
-  includedGuests: 2,    // guests covered by the base price
-  extraGuestFee: 2900,    // per extra guest, per day
-  halfPaymentRate: 0.5,  // share paid up front
+  dailyRate: 2100,      
+  includedGuests: 2,    
+  extraGuestFee: 2900,    
+  halfPaymentRate: 0.5,  
   currency: "₱",
 
-  // Dates that show as "Reserved" (YYYY-MM-DD). Replace with your real bookings.
+
   reservedDates: [
     "2026-12-12", "2026-12-13", "2026-12-24", "2026-12-25",
     "2026-12-31", "2027-01-01", "2027-01-16", "2027-01-17"
   ],
 
-  // Gallery tiles: gradient + emoji placeholders. Add `image: "path.jpg"` for real photos.
+  
   gallery: [
     { label: "Adult pool",        emoji: "🏊", image: ["Hottt/IMG_20261208_113454_062.webp"] },
     { label: "Kiddie pool",       emoji: "🛟", image: ["Hottt/IMG_20261208_113716_525(1).webp"] },
@@ -200,15 +191,3 @@ $("contactForm").addEventListener("submit", e => {
 
 /* ---------- Footer year ---------- */
 $("year").textContent = new Date().getFullYear();
-
-function logout() {
-  let confirmLogout = confirm("Are you sure you want to logout?");
-  if (confirmLogout) {
-    window.location.href = "login.html";
-  }
-}
-
-
-
-
-
