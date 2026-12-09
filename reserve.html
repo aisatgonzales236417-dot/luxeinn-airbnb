@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reserve — LuxeInn Staycation</title>
+  <meta name="description" content="Check availability and reserve your LuxeInn Staycation stay.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="app">
+
+  <header class="app-nav">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <img src="logo (2).jpg" alt="LuxeInn logo" width="40">
+        <span class="brand-name">LuxeInn Staycation</span>
+      </a>
+      <nav class="links">
+        <a href="index.html">Home</a>
+        <a href="index.html#availability">Calendar</a>
+        <a href="#track">My reservation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="container">
+      <h1>Reserve your stay</h1>
+      <p class="sub">Choose your dates, we check availability instantly. The condo is booked by one group at a time.</p>
+
+      <div class="grid-2">
+        <!-- BOOKING FORM -->
+        <section class="panel">
+          <h2>Reservation details</h2>
+          <form id="bookForm" novalidate>
+            <div class="form-grid">
+              <div class="field full" data-field="fullName">
+                <label for="fullName">Full name</label>
+                <input id="fullName" type="text" autocomplete="name" maxlength="80">
+                <div class="err"></div>
+              </div>
+              <div class="field" data-field="email">
+                <label for="email">Email</label>
+                <input id="email" type="email" autocomplete="email">
+                <div class="err"></div>
+              </div>
+              <div class="field" data-field="phone">
+                <label for="phone">Contact number</label>
+                <input id="phone" type="tel" autocomplete="tel" placeholder="09xx xxx xxxx">
+                <div class="err"></div>
+              </div>
+              <div class="field" data-field="checkIn">
+                <label for="checkIn">Check-in date</label>
+                <input id="checkIn" type="date">
+                <div class="err"></div>
+              </div>
+              <div class="field" data-field="checkOut">
+                <label for="checkOut">Check-out date</label>
+                <input id="checkOut" type="date">
+                <div class="err"></div>
+              </div>
+              <div class="field" data-field="guests">
+                <label for="guests">Number of guests</label>
+                <input id="guests" type="number" min="1" value="2">
+                <div class="err"></div>
+              </div>
+            </div>
+            <div id="availMsg" class="notice info" role="status">Pick your check-in and check-out dates to check availability.</div>
+            <p class="summary" id="summary"></p>
+            <p style="margin-top:18px"><button type="submit" class="btn" id="submitBtn">Submit reservation</button></p>
+          </form>
+        </section>
+
+        <div>
+          <!-- RESULT -->
+          <section class="panel hidden" id="resultPanel" aria-live="polite"></section>
+
+          <!-- TRACK -->
+          <section class="panel" id="track">
+            <h2>Track my reservation</h2>
+            <p class="sub" style="margin-bottom:14px">Enter your reference code and the email you used. Your QR code appears here once the reservation is confirmed.</p>
+            <form id="trackForm" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="tRef">Reference code</label>
+                  <input id="tRef" type="text" placeholder="LX-XXXXXX" autocapitalize="characters">
+                </div>
+                <div class="field">
+                  <label for="tEmail">Email</label>
+                  <input id="tEmail" type="email">
+                </div>
+              </div>
+              <p style="margin-top:14px"><button type="submit" class="btn btn-ghost">Find reservation</button></p>
+            </form>
+            <div id="trackResult"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="luxe-core.js"></script>
+  <script src="reserve.js"></script>
+</body>
+</html>
