@@ -1,6 +1,8 @@
 /* Customer reservation page */
+import * as Core from "./luxe-core.js";
+import * as DB from "./luxe-db.js";
 (function () {
-  const C = LuxeCore;
+  const C = Object.assign({}, Core, DB);
   const $ = id => document.getElementById(id);
   const form = $("bookForm");
   const fields = ["fullName", "email", "phone", "checkIn", "checkOut", "guests"];
@@ -21,7 +23,8 @@
   const values = () => Object.fromEntries(fields.map(f => [f, $(f).value]));
 
   /* ----- live availability ----- */
-  function refreshAvailability() {
+  let availToken = 0;
+  async function refreshAvailability() {
     const v = values();
     const box = $("availMsg"), sum = $("summary");
     sum.textContent = "";
@@ -40,7 +43,14 @@
       box.textContent = "Check-in date cannot be in the past.";
       return;
     }
-    if (C.isAvailable(v.checkIn, v.checkOut)) {
+    const mine = ++availToken;
+    box.className = "notice info";
+    box.textContent = "Checking availability…";
+    let free;
+    try { free = await C.isAvailable(v.checkIn, v.checkOut); }
+    catch (e) { box.className = "notice bad"; box.textContent = "Could not check availability. Please check your connection and try again."; return; }
+    if (mine !== availToken) return; // a newer check started
+    if (free) {
       const n = C.nightsBetween(v.checkIn, v.checkOut);
       box.className = "notice ok";
       box.textContent = "✓ Available for your dates.";
@@ -101,12 +111,16 @@
   }
 
   /* ----- submit ----- */
-  form.addEventListener("submit", e => {
+  form.addEventListener("submit", async e => {
     e.preventDefault();
-    const out = C.createReservation(values());
+    const btn = $("submitBtn");
+    btn.disabled = true; btn.textContent = "Submitting…";
+    const out = await C.createReservation(values());
+    btn.disabled = false; btn.textContent = "Submit reservation";
     const panel = $("resultPanel");
     if (!out.ok) {
       showErrors(out.errors);
+      if (out.error) { $("availMsg").className = "notice bad"; $("availMsg").textContent = out.error; panel.classList.add("hidden"); return; }
       refreshAvailability();
       panel.classList.add("hidden");
       const firstBad = fields.find(f => out.errors[f]);
@@ -128,12 +142,12 @@
   });
 
   /* ----- track ----- */
-  $("trackForm").addEventListener("submit", e => {
+  $("trackForm").addEventListener("submit", async e => {
     e.preventDefault();
     const box = $("trackResult");
-    const out = C.lookup($("tRef").value, $("tEmail").value);
+    const out = await C.lookup($("tRef").value, $("tEmail").value);
     if (!out.ok) {
-      box.innerHTML = '<div class="notice bad">No reservation found for that reference code and email.</div>';
+      box.innerHTML = '<div class="notice bad">' + (out.error ? C.esc(out.error) : "No reservation found for that reference code and email.") + "</div>";
       return;
     }
     box.innerHTML = card(out.reservation, "Your reservation");
