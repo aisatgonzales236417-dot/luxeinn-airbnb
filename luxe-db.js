@@ -73,6 +73,9 @@ export async function createReservation(input) {
   const ref = C.newRef();
   const now = new Date().toISOString();
   const price = C.priceFor(input.stayType, input.guests, input.checkIn, input.checkOut);
+  const startTime = String(input.arrivalTime || "") || (input.stayType === "night" ? C.config.defaultCheckIn : "");
+  const endTime = C.endTimeFor(input.stayType, startTime, input.dayHours);
+  const durationHours = input.stayType === "day" ? Number(input.dayHours) : C.config.nightHours;
   const res = {
     ref, token: C.newToken(),
     fullName: String(input.fullName).trim(),
@@ -80,6 +83,7 @@ export async function createReservation(input) {
     phone: String(input.phone).trim(),
     checkIn: input.checkIn, checkOut: input.checkOut,
     guests: Number(input.guests), arrivalTime: String(input.arrivalTime || ""), nights: nights.length,
+    durationHours, endTime,
     stayType: price.stayType, baseRate: price.base, extraPax: price.extraPax, extraAmount: price.extra,
     total: price.total,
     downpayment: C.downpaymentFor(price.total),
