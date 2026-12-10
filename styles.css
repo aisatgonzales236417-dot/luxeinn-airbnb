@@ -278,8 +278,6 @@ h2, h3 { line-height: 1.25; } /* fixes overlapping lines in headings */
   .lb-prev { left: 6px; } .lb-next { right: 6px; }
 }
 
-/* ===== IDAGDAG SA DULO NG styles.css ===== */
-
 /* Rates */
 .rate-grid .card { text-align: center; }
 .rate-grid .card.best { border-top-color: var(--green); }
@@ -316,3 +314,6 @@ h2, h3 { line-height: 1.25; } /* fixes overlapping lines in headings */
   .chat-fab span { display: none; }
   .chat-fab { padding: 14px; }
 }
+
+/* Better contrast for button text on the green background */
+.btn { color: #fff; }
