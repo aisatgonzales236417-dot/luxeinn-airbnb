@@ -86,7 +86,7 @@ import { sendStatusEmail } from "./luxe-email.js";
     const rows = all.filter(r => f === "all" || r.status === f);
     if (!rows.length) { $("listBody").innerHTML = '<p class="empty">No reservations yet.</p>'; return; }
 
-    $("listBody").innerHTML = "<table><thead><tr><th>Ref</th><th>Guest</th><th>Stay</th><th>Guests</th><th>Status</th><th>Actions</th></tr></thead><tbody>" +
+    $("listBody").innerHTML = "<table><thead><tr><th>Ref</th><th>Guest</th><th>Stay</th><th>Guests</th><th>Status</th><th>Payment</th><th>Actions</th></tr></thead><tbody>" +
       rows.map(r => {
         const acts = [];
         if (r.status === "pending") {
@@ -96,14 +96,25 @@ import { sendStatusEmail } from "./luxe-email.js";
           acts.push('<button class="btn btn-xs" data-checkin="' + C.esc(r.ref) + '">Check in</button>');
         }
         if (r.status === "checked_in") acts.push(btn(r.ref, "checked_out", "Check out", ""));
+        const ps = r.paymentStatus || "unpaid";
+        const payBtns = [];
+        if (["confirmed", "checked_in"].includes(r.status)) {
+          if (ps === "unpaid") payBtns.push(payBtn(r.ref, "dp_paid", "DP received"));
+          if (ps !== "paid") payBtns.push(payBtn(r.ref, "paid", "Fully paid"));
+          if (ps !== "unpaid") payBtns.push(payBtn(r.ref, "unpaid", "Mark unpaid", "btn-ghost"));
+        }
         if (["pending", "confirmed"].includes(r.status)) acts.push(btn(r.ref, "cancelled", "Cancel", "btn-ghost"));
         return "<tr><td><strong>" + C.esc(r.ref) + "</strong></td>" +
           "<td>" + C.esc(r.fullName) + "<br><small>" + C.esc(r.email) + "<br>" + C.esc(r.phone) + "</small></td>" +
           "<td>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "<br><small>" + (r.arrivalTime ? "Arrival " + C.esc(r.arrivalTime) + " · " : "") + r.nights + " night(s) · " + C.fmtMoney(r.total) + "</small></td>" +
           "<td>" + r.guests + "</td>" +
           '<td><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></td>" +
+          "<td>" + (["pending","rejected","cancelled"].includes(r.status) ? "—" : '<span class="badge pay-' + ps + '">' + C.PAYMENT_LABEL[ps] + "</span><br><small>DP " + C.fmtMoney(r.downpayment != null ? r.downpayment : C.downpaymentFor(r.total)) + "</small><br>" + (r.proofImage ? '<button class="btn btn-xs btn-ghost" data-proof="' + C.esc(r.ref) + '">View proof</button> ' : "") + payBtns.join("")) + "</td>" +
           "<td>" + (acts.join("") || "—") + "</td></tr>";
       }).join("") + "</tbody></table>";
+  }
+  function payBtn(ref, state, label, cls) {
+    return '<button class="btn btn-xs ' + (cls || "") + '" data-ref="' + C.esc(ref) + '" data-pay="' + state + '">' + label + "</button>";
   }
   function btn(ref, status, label, cls) {
     return '<button class="btn btn-xs ' + cls + '" data-ref="' + C.esc(ref) + '" data-status="' + status + '">' + label + "</button>";
@@ -114,6 +125,32 @@ import { sendStatusEmail } from "./luxe-email.js";
     const b = e.target.closest("button");
     if (!b || !guard()) return;
     let r;
+    if (b.dataset.proof) {
+      const rec = (cache || []).find(x => x.ref === b.dataset.proof);
+      if (!rec || !rec.proofImage) return;
+      const ov = document.createElement("div");
+      ov.className = "proof-overlay";
+      ov.innerHTML = '<div class="proof-card"><p><strong>' + C.esc(rec.fullName) + "</strong> · " + C.esc(rec.ref) +
+        (rec.proofAt ? "<br><small>Uploaded " + C.esc(new Date(rec.proofAt).toLocaleString()) + "</small>" : "") +
+        '</p><img alt="Proof of payment"><p><button class="btn btn-xs" type="button">Close</button></p></div>';
+      ov.querySelector("img").src = rec.proofImage;
+      ov.addEventListener("click", ev => { if (ev.target === ov || ev.target.tagName === "BUTTON") ov.remove(); });
+      document.body.appendChild(ov);
+      return;
+    }
+    if (b.dataset.pay) {
+      const pr = await C.setPayment(b.dataset.ref, b.dataset.pay);
+      const m = $("listMsg");
+      m.classList.remove("hidden");
+      note(m, pr.ok ? "ok" : "bad", pr.ok ? "Saved: " + pr.reservation.ref + " payment is now " + C.PAYMENT_LABEL[pr.reservation.paymentStatus] + "." : pr.error);
+      if (pr.ok && ["dp_paid", "paid"].includes(pr.reservation.paymentStatus)) {
+        // automatic reply to the guest: payment confirmed
+        sendStatusEmail(pr.reservation, C.config, pr.reservation.paymentStatus).then(sent => {
+          m.textContent += sent ? " Email sent to the guest." : " (Email could not be sent.)";
+        });
+      }
+      return;
+    }
     if (b.dataset.status) {
       if (b.dataset.status === "cancelled" && !confirm("Cancel this reservation?")) return;
       if (b.dataset.status === "rejected" && !confirm("Reject this reservation?")) return;
@@ -149,7 +186,7 @@ import { sendStatusEmail } from "./luxe-email.js";
   });
 
   /* ---------- QR verification + check-in ---------- */
-  async function verify() {
+  async function verify(auto) {
     if (!guard()) return;
     const box = $("verifyResult");
     const out = await C.verifyQr($("qrInput").value);
@@ -164,11 +201,23 @@ import { sendStatusEmail } from "./luxe-email.js";
       "<dt>Guest</dt><dd>" + C.esc(r.fullName) + "</dd>" +
       "<dt>Stay</dt><dd>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "</dd>" +
       "<dt>Guests</dt><dd>" + r.guests + "</dd>" +
-      "<dt>Contact</dt><dd>" + C.esc(r.phone) + "</dd></dl>" +
+      "<dt>Contact</dt><dd>" + C.esc(r.phone) + "</dd>" +
+      "<dt>Payment</dt><dd>" + C.PAYMENT_LABEL[r.paymentStatus || "unpaid"] + "</dd></dl>" +
       (r.status === "confirmed"
         ? '<button class="btn" id="doCheckIn" data-ref="' + C.esc(r.ref) + '">Record check-in</button><div id="ciMsg"></div>'
         : '<div class="notice info">Already checked in' + (r.checkedInAt ? " at " + C.esc(new Date(r.checkedInAt).toLocaleString()) : "") + ".</div>") +
       "</div>";
+    // Camera scan of a valid, confirmed reservation: record the check-in right away.
+    if (auto === true && r.status === "confirmed") {
+      const done = await C.recordCheckIn(r.ref);
+      const b = $("doCheckIn");
+      if (done.ok) {
+        if (b) b.remove();
+        $("ciMsg").innerHTML = '<div class="notice ok">✓ Checked in automatically: ' + C.esc(done.reservation.fullName) + ".</div>";
+      } else {
+        $("ciMsg").innerHTML = '<div class="notice bad">' + C.esc(done.error) + "</div>";
+      }
+    }
   }
   $("verifyBtn").addEventListener("click", verify);
   $("qrInput").addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
@@ -211,7 +260,7 @@ import { sendStatusEmail } from "./luxe-email.js";
       if (!scanStream) return;
       try {
         const codes = await det.detect(video);
-        if (codes.length) { $("qrInput").value = codes[0].rawValue; stopScan(); verify(); return; }
+        if (codes.length) { $("qrInput").value = codes[0].rawValue; stopScan(); verify(true); return; }
       } catch (e) { /* keep trying */ }
       scanTimer = setTimeout(tick, 300);
     };
