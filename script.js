@@ -113,7 +113,7 @@ document.addEventListener("keydown", e => {
 
 /* ---------- Availability calendar ---------- */
 const reserved = new Set(CONFIG.reservedDates);
-window.luxeSetReserved = dates => { dates.forEach(d => reserved.add(d)); renderCalendar(); };
+window.luxeSetReserved = dates => { reserved.clear(); CONFIG.reservedDates.forEach(d => reserved.add(d)); dates.forEach(d => reserved.add(d)); renderCalendar(); };
 const calGrid = $("calGrid");
 const calTitle = $("calTitle");
 const today = new Date();
