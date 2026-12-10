@@ -233,7 +233,8 @@ import { sendStatusEmail } from "./luxe-email.js";
     }
   });
 
-  /* camera scanning (works where the browser supports BarcodeDetector, e.g. Chrome on Android) */
+  /* camera scanning: uses the browser's BarcodeDetector when available (Chrome on Android),
+     otherwise falls back to the jsQR library (iPhone/Safari, Brave, desktop browsers). */
   function stopScan() {
     clearTimeout(scanTimer);
     if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
@@ -241,28 +242,50 @@ import { sendStatusEmail } from "./luxe-email.js";
   }
   $("camBtn").addEventListener("click", async () => {
     if (!guard()) return;
-    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) {
-      $("verifyResult").innerHTML = '<div class="notice info">Camera scanning isn\'t supported in this browser. Type or paste the code instead.</div>';
+    const native = "BarcodeDetector" in window;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      $("verifyResult").innerHTML = '<div class="notice info">This browser can\'t open the camera. Open the page in Chrome or Safari, or type / paste the code instead.</div>';
       return;
     }
+    if (!native && typeof window.jsQR !== "function") {
+      $("verifyResult").innerHTML = '<div class="notice info">The QR scanner could not load. Check your internet connection, or type / paste the code instead.</div>';
+      return;
+    }
+    stopScan();
     try {
-      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
     } catch (err) {
-      $("verifyResult").innerHTML = '<div class="notice bad">Camera permission was denied.</div>';
+      $("verifyResult").innerHTML = '<div class="notice bad">Camera permission was denied. Allow the camera for this site in your browser settings, then try again.</div>';
       return;
     }
     const video = $("scanVideo");
+    video.setAttribute("playsinline", "");
+    video.muted = true;
     video.srcObject = scanStream;
     video.classList.remove("hidden");
-    await video.play();
-    const det = new BarcodeDetector({ formats: ["qr_code"] });
+    try { await video.play(); } catch (err) { /* some browsers start playback on their own */ }
+    const det = native ? new BarcodeDetector({ formats: ["qr_code"] }) : null;
+    const cv = document.createElement("canvas");
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
     const tick = async () => {
       if (!scanStream) return;
       try {
-        const codes = await det.detect(video);
-        if (codes.length) { $("qrInput").value = codes[0].rawValue; stopScan(); verify(true); return; }
+        let text = null;
+        if (det) {
+          const codes = await det.detect(video);
+          if (codes.length) text = codes[0].rawValue;
+        } else if (video.videoWidth) {
+          const k = Math.min(1, 640 / video.videoWidth);
+          cv.width = Math.round(video.videoWidth * k);
+          cv.height = Math.round(video.videoHeight * k);
+          ctx.drawImage(video, 0, 0, cv.width, cv.height);
+          const img = ctx.getImageData(0, 0, cv.width, cv.height);
+          const code = window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+          if (code && code.data) text = code.data;
+        }
+        if (text) { $("qrInput").value = text; stopScan(); verify(true); return; }
       } catch (e) { /* keep trying */ }
-      scanTimer = setTimeout(tick, 300);
+      scanTimer = setTimeout(tick, det ? 300 : 200);
     };
     tick();
   });
