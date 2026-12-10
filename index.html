@@ -293,8 +293,8 @@
 
   <script type="module">
     // Load reserved dates from the shared database so the calendar matches real bookings.
-    import { blockedDates } from "./luxe-db.js";
-    try { const set = await blockedDates(); window.luxeSetReserved([...set]); } catch (e) { /* keep default dates */ }
+    import { watchBlocked } from "./luxe-db.js";
+    watchBlocked(set => window.luxeSetReserved([...set]));   // live: updates without refreshing
   </script>
 </body>
 </html>
