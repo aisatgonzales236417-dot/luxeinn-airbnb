@@ -6,13 +6,13 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebas
 // Ang web config na ito ay pampubliko ayon sa disenyo ng Firebase.
 // Ang proteksyon ay galing sa Authentication settings at security rules sa Firebase Console.
 const firebaseConfig = {
-  apiKey: "AIzaSyDzDrUqORd8t_xQWPJ2KiX9lNc3TdTXZ1k",
-  authDomain: "hotel-7a017.firebaseapp.com",
-  projectId: "hotel-7a017",
-  storageBucket: "hotel-7a017.firebasestorage.app",
-  messagingSenderId: "185057451583",
-  appId: "1:185057451583:web:f69d8d9b38bf058c2b228a",
-  measurementId: "G-XWWBDEN6W3"
+  apiKey: "AIzaSyDiJUlWSTsgky2jovHHouZWYUWwweMjVYA",
+  authDomain: "luxeinn-staycation.firebaseapp.com",
+  projectId: "luxeinn-staycation",
+  storageBucket: "luxeinn-staycation.firebasestorage.app",
+  messagingSenderId: "200337098234",
+  appId: "1:200337098234:web:bcfb36243180fa36769043",
+  measurementId: "G-Y66XZT809X"
 };
 
 export const app = initializeApp(firebaseConfig);
