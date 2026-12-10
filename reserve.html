@@ -10,6 +10,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="app.css">
+  <style>
+    .stay-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stay-opt {
+      display: flex; flex-direction: column; gap: 4px; text-align: left;
+      padding: 14px; border-radius: 12px; cursor: pointer; font: inherit; color: inherit;
+      background: #fff; border: 2px solid #d5dde8; transition: border-color .15s, background .15s;
+    }
+    .stay-opt strong { font-size: 1rem; }
+    .stay-opt span { font-size: .85rem; opacity: .8; }
+    .stay-opt:hover { border-color: #063b75; }
+    .stay-opt.active { border-color: #063b75; background: #eaf2fd; box-shadow: 0 0 0 2px rgba(6,59,117,.15); }
+    @media (max-width: 420px) { .stay-opts { grid-template-columns: 1fr; } }
+  </style>
 </head>
 <body class="app">
 
@@ -54,11 +67,20 @@
                 <div class="err"></div>
               </div>
               <div class="field full" data-field="stayType">
-                <label for="stayType">Stay type</label>
-                <select id="stayType">
-                  <option value="night">Per night: ₱2,200 (2 pax) · ₱2,900 (3–4 pax)</option>
-                  <option value="day">Day use: ₱2,100 (2 pax) · ₱2,900 (3–4 pax)</option>
-                </select>
+                <label>Stay type</label>
+                <input type="hidden" id="stayType" value="night">
+                <div class="stay-opts">
+                  <button type="button" class="stay-opt active" data-type="night">
+                    <strong>🌙 Per night</strong>
+                    <span>₱2,200 · 2 pax</span>
+                    <span>₱2,900 · 3–4 pax</span>
+                  </button>
+                  <button type="button" class="stay-opt" data-type="day">
+                    <strong>☀️ Day use</strong>
+                    <span>₱2,100 · 2 pax</span>
+                    <span>₱2,900 · 3–4 pax</span>
+                  </button>
+                </div>
                 <div class="err"></div>
               </div>
               <div class="field" data-field="checkIn">
