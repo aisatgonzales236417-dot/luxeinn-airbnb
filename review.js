@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 
 // Links like review.html?ref=LX-XXXXXXXX fill in the reference code.
 const qs = new URLSearchParams(location.search);
-if (qs.get("ref")) $("ref").value = qs.get("ref").toUpperCase();
+const pre = qs.get("code") || qs.get("ref"); if (pre) $("ref").value = pre.toUpperCase();
 
 $("comment").addEventListener("input", () => { $("count").textContent = $("comment").value.length; });
 
