@@ -1,7 +1,7 @@
 /* Customer reservation page */
 import * as Core from "./luxe-core.js";
 import * as DB from "./luxe-db.js";
-import { sendStatusEmail } from "./luxe-email.js";
+import { sendStatusEmail, notifyProof } from "./luxe-email.js";
 (function () {
   const C = Object.assign({}, Core, DB);
   const $ = id => document.getElementById(id);
@@ -84,8 +84,37 @@ import { sendStatusEmail } from "./luxe-email.js";
       "<dt>Base total</dt><dd>" + C.fmtMoney(r.total) + " (" + r.nights + " night" + (r.nights > 1 ? "s" : "") + ")</dd>" +
       "</dl>" +
       statusNote(r) +
+      paymentBlock(r) +
       (r.qr ? '<div class="qr-box" data-qr="' + C.esc(r.qr) + '"></div>' : "") +
       "</div>";
+  }
+  function paymentBlock(r) {
+    if (!["confirmed", "checked_in"].includes(r.status)) return "";
+    const dp = r.downpayment != null ? r.downpayment : C.downpaymentFor(r.total);
+    const state = r.paymentStatus || "unpaid";
+    let h = '<div class="pay-box"><h4>Payment</h4>' +
+      '<p><span class="badge pay-' + state + '">' + C.PAYMENT_LABEL[state] + "</span></p>" +
+      "<dl><dt>Total</dt><dd>" + C.fmtMoney(r.total) + "</dd>" +
+      "<dt>Downpayment (" + C.config.downpaymentPercent + "%)</dt><dd><strong>" + C.fmtMoney(dp) + "</strong></dd>" +
+      "<dt>Balance</dt><dd>" + C.fmtMoney(r.total - dp) + " (bayad pagdating)</dd></dl>";
+    if (state === "unpaid") {
+      h += "<p>Bayaran muna ang downpayment na <strong>" + C.fmtMoney(dp) + "</strong> gamit ang isa sa mga ito:</p><ul class=\"pay-list\">" +
+        C.config.paymentMethods.map(m => "<li><strong>" + C.esc(m.name) + "</strong><br><small>" + C.esc(m.account) + "</small>" +
+          (m.qr ? '<br><img class="pay-qr" src="' + C.esc(m.qr) + '" alt="' + C.esc(m.name) + ' QR">' : "") + "</li>").join("") +
+        "</ul><p><small>" + C.esc(C.config.paymentNote) + "</small></p>" +
+        (r.proofUploaded
+          ? '<div class="notice ok">✓ Natanggap na namin ang proof of payment mo. Hintayin ang confirmation ng staff.</div>'
+          : '<div class="proof-form" data-ref="' + C.esc(r.ref) + '" data-name="' + C.esc(r.fullName) + '" data-in="' + C.esc(r.checkIn) + '" data-out="' + C.esc(r.checkOut) + '">' +
+            "<label><strong>Proof of payment</strong> (screenshot ng bayad)</label>" +
+            '<input type="file" accept="image/*" class="proof-file">' +
+            '<p style="margin-top:8px"><button type="button" class="btn btn-xs proof-send">Send proof of payment</button></p>' +
+            '<div class="proof-msg" role="status"></div></div>');
+    } else if (state === "dp_paid") {
+      h += "<p>Natanggap na ang downpayment. Ang natitirang balance ay " + C.fmtMoney(r.total - dp) + ", bayad pagdating.</p>";
+    } else {
+      h += "<p>Bayad na ang buong halaga. Salamat!</p>";
+    }
+    return h + "</div>";
   }
   function statusNote(r) {
     const notes = {
@@ -98,7 +127,44 @@ import { sendStatusEmail } from "./luxe-email.js";
     };
     return '<div class="notice ' + (r.status === "rejected" || r.status === "cancelled" ? "bad" : r.status === "pending" ? "info" : "ok") + '">' + notes[r.status] + "</div>";
   }
+  // Shrinks a screenshot so it fits in the database (about 100–250 KB).
+  function compress(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 1000, k = Math.min(1, max / Math.max(img.width, img.height));
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL("image/jpeg", 0.7));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+  function wireProof(container) {
+    container.querySelectorAll(".proof-form").forEach(f => {
+      const msg = f.querySelector(".proof-msg"), btn = f.querySelector(".proof-send");
+      btn.addEventListener("click", async () => {
+        const file = f.querySelector(".proof-file").files[0];
+        if (!file) { msg.innerHTML = '<div class="notice bad">Pumili muna ng larawan.</div>'; return; }
+        btn.disabled = true; msg.innerHTML = '<div class="notice info">Sending…</div>';
+        try {
+          const out = await C.submitProof(f.dataset.ref, await compress(file));
+          if (out.ok) {
+            f.innerHTML = '<div class="notice ok">✓ Naipadala na ang proof of payment. Hintayin ang confirmation ng staff.</div>';
+            notifyProof({ ref: f.dataset.ref, fullName: f.dataset.name, checkIn: f.dataset.in, checkOut: f.dataset.out }, C.config);
+          } else { btn.disabled = false; msg.innerHTML = '<div class="notice bad">' + C.esc(out.error) + "</div>"; }
+        } catch (e) { btn.disabled = false; msg.innerHTML = '<div class="notice bad">Hindi mabasa ang larawan. Subukan ang ibang screenshot.</div>'; }
+      });
+    });
+  }
   function drawQr(container) {
+    wireProof(container);
     container.querySelectorAll("[data-qr]").forEach(el => {
       const text = el.getAttribute("data-qr");
       if (window.QRCode) {
