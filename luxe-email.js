@@ -51,8 +51,9 @@ export async function sendStatusEmail(r, cfg, kind) {
   kind = kind || r.status;
   const make = MESSAGES[kind];
   if (!make || !r.email) return false;
+current = r;
   return send({
-    to_email: r.email, guest_name: r.fullName, ref: r.ref, check_in: r.checkIn, check_out: r.checkOut,
+    to_email: r.email, guest_name: r.fullName, ref: codeOf(r), check_in: r.checkIn, check_out: r.checkOut,
     status: LABEL[kind] || kind, message: make(cfg, r)
   });
 }
