@@ -20,6 +20,8 @@
     }
     .star-btn.on { color: #e0a100; }
     .star-btn:focus-visible { outline: 3px solid #08793f; border-radius: 6px; }
+    .star-row .star-btn { cursor: pointer !important; pointer-events: auto !important; position: relative; z-index: 1; color: #b9b3a3; }
+    .star-row .star-btn.on { color: #e0a100 !important; }
     .char-count { font-size: .82rem; color: #5d6b7a; text-align: right; }
   </style>
 </head>
@@ -60,6 +62,7 @@
             </div>
             <div class="field full">
               <label id="ratingLabel">Your rating</label>
+              <input type="hidden" id="rating" value="0">
               <div class="star-row" role="radiogroup" aria-labelledby="ratingLabel">
                 <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="1 star">★</button>
                 <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="2 stars">★</button>
@@ -87,6 +90,25 @@
     </div>
   </main>
 
-  <script type="module" src="review.js"></script>
+  <script>
+    // Star picker. Plain script, so it works even if the module below fails to load.
+    (function () {
+      var stars = Array.prototype.slice.call(document.querySelectorAll(".star-btn"));
+      var field = document.getElementById("rating");
+      function paint(n) {
+        stars.forEach(function (b, i) {
+          b.classList.toggle("on", i < n);
+          b.setAttribute("aria-checked", String(i + 1 === Number(field.value)));
+        });
+      }
+      stars.forEach(function (b, i) {
+        b.addEventListener("click", function () { field.value = String(i + 1); paint(i + 1); });
+        b.addEventListener("mouseenter", function () { paint(i + 1); });
+        b.addEventListener("mouseleave", function () { paint(Number(field.value)); });
+      });
+    })();
+  </script>
+  <script type="module" src="review.js"
+    onerror="var m=document.getElementById('msg');m.className='notice bad';m.textContent='The review form could not load. Please refresh the page. If this keeps happening, tell the resort.';"></script>
 </body>
 </html>
