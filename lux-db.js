@@ -15,7 +15,7 @@ import {
   EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  collection, doc, getDoc, getDocs, runTransaction, serverTimestamp
+  collection, doc, getDoc, getDocs, runTransaction, onSnapshot
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import * as C from "./luxe-core.js";
 
@@ -33,6 +33,15 @@ export async function blockedDates() {
   const snap = await getDocs(collection(db, "blocked"));
   snap.forEach(d => set.add(d.id));
   return set;
+}
+// Live updates: calls cb(Set of blocked nights) now and every time anyone books/cancels.
+export function watchBlocked(cb, errCb) {
+  const base = C.config.reservedDates;
+  return onSnapshot(collection(db, "blocked"), snap => {
+    const set = new Set(base);
+    snap.forEach(d => set.add(d.id));
+    cb(set);
+  }, errCb || (() => {}));
 }
 export async function isAvailable(checkIn, checkOut) {
   if (!C.isDateStr(checkIn) || !C.isDateStr(checkOut) || checkOut <= checkIn) return false;
@@ -64,7 +73,7 @@ export async function createReservation(input) {
     email: String(input.email).trim().toLowerCase(),
     phone: String(input.phone).trim(),
     checkIn: input.checkIn, checkOut: input.checkOut,
-    guests: Number(input.guests), nights: nights.length,
+    guests: Number(input.guests), arrivalTime: String(input.arrivalTime || ""), nights: nights.length,
     total: nights.length * C.config.dailyRate,
     status: "pending", createdAt: now, checkedInAt: null,
     history: [{ status: "pending", at: now, by: "customer" }]
@@ -140,7 +149,24 @@ export async function listAll() {
   return snap.docs.map(d => d.data()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
-export async function updateStatus(ref, next) {
+// Live list for the staff dashboard.
+export function watchAll(cb, errCb) {
+  if (!isStaff()) return () => {};
+  return onSnapshot(collection(db, "reservations"), snap => {
+    cb(snap.docs.map(x => x.data()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
+  }, errCb || (() => {}));
+}
+
+// Cancels pending requests that nobody confirmed in time (frees their dates).
+export async function expireStale(list) {
+  if (!isStaff()) return 0;
+  const limit = Date.now() - C.config.pendingHours * 3600 * 1000;
+  const stale = list.filter(r => r.status === "pending" && Date.parse(r.createdAt) < limit);
+  for (const r of stale) await updateStatus(r.ref, "cancelled", "system");
+  return stale.length;
+}
+
+export async function updateStatus(ref, next, by) {
   if (!isStaff()) return NOT_STAFF;
   try {
     let out;
@@ -161,7 +187,7 @@ export async function updateStatus(ref, next) {
         }
       }
       r.status = next;
-      r.history = (r.history || []).concat([{ status: next, at: new Date().toISOString(), by: "staff" }]);
+      r.history = (r.history || []).concat([{ status: next, at: new Date().toISOString(), by: by || "staff" }]);
       tx.set(rr, r);
       toFree.forEach(n => tx.delete(doc(db, "blocked", n)));
       out = { ok: true, reservation: r };
