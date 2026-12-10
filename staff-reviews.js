@@ -1,87 +1,60 @@
-/* Adds a "Guest reviews" panel under the reservations list on staff.html.
-   It runs on its own, so staff.js does not need to change. */
+/* Staff: publish / hide / delete guest reviews */
+import * as C from "./luxe-core.js";
 import { onStaffChange } from "./luxe-db.js";
 import { watchReviews, setApproved, removeReview } from "./luxe-reviews.js";
 
-let unsub = null, panel = null, body = null, title = null;
+const $ = id => document.getElementById(id);
+let unsub = null;
 
-const el = (tag, props, css) => {
-  const n = document.createElement(tag);
-  Object.assign(n, props || {});
-  if (css) n.style.cssText = css;
-  return n;
-};
-const starText = n => "★".repeat(n) + "☆".repeat(5 - n);
-
-function mount() {
-  const host = document.getElementById("tab-list");
-  if (!host) return false;
-  panel = el("div", { className: "panel", id: "reviewsPanel" });
-  title = el("h2", { textContent: "Guest reviews" });
-  const note = el("p", {
-    className: "sub",
-    textContent: "New reviews wait here until you publish them. Only published reviews appear on the public website."
-  });
-  body = el("div");
-  panel.append(title, note, body);
-  host.append(panel);
-  return true;
-}
-
-function item(r) {
-  const row = el("div", null, "border-top:1px solid #e1e7ed;padding:14px 0;");
-  const head = el("div", null, "display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600;");
-  head.append(
-    el("span", { textContent: r.name + "  " + starText(Number(r.rating) || 0) }),
-    el("span", { textContent: r.approved ? "Published" : "Waiting for approval" })
-  );
-  const meta = el("p", { textContent: r.ref + " · " + String(r.createdAt || "").slice(0, 10) }, "font-size:.8rem;margin:0;");
-  const text = el("p", { textContent: r.comment }, "margin:6px 0 10px;white-space:pre-wrap;");
-
-  const actions = el("div", null, "display:flex;gap:8px;flex-wrap:wrap;");
-  const toggle = el("button", {
-    type: "button",
-    className: r.approved ? "btn btn-ghost btn-xs" : "btn btn-xs",
-    textContent: r.approved ? "Unpublish" : "Publish"
-  });
-  toggle.onclick = async () => {
-    toggle.disabled = true;
-    try { await setApproved(r.ref, !r.approved); }
-    catch (e) { alert("Could not update the review. Check the Firestore rules."); toggle.disabled = false; }
-  };
-  const del = el("button", { type: "button", className: "btn btn-ghost btn-xs", textContent: "Delete" });
-  del.onclick = async () => {
-    if (!confirm("Delete this review permanently?")) return;
-    del.disabled = true;
-    try { await removeReview(r.ref); }
-    catch (e) { alert("Could not delete the review."); del.disabled = false; }
-  };
-  actions.append(toggle, del);
-  row.append(head, meta, text, actions);
-  return row;
+function say(kind, text) {
+  const m = $("msg");
+  m.className = "notice " + kind;
+  m.textContent = text;
 }
 
 function render(list) {
-  if (!body) return;
-  body.replaceChildren();
-  const pending = list.filter(r => !r.approved);
-  title.textContent = "Guest reviews" + (pending.length ? " (" + pending.length + " waiting)" : "");
-  if (!list.length) {
-    body.append(el("p", { className: "empty", textContent: "No reviews yet." }));
-    return;
-  }
-  // Waiting reviews first, then published ones.
-  pending.concat(list.filter(r => r.approved)).forEach(r => body.append(item(r)));
+  if (!list.length) { $("list").innerHTML = '<p class="empty">No reviews yet.</p>'; return; }
+  $("list").innerHTML = list.map(r => {
+    const n = Math.max(1, Math.min(5, Number(r.rating) || 5));
+    return '<div class="res-card" style="margin-bottom:14px">' +
+      "<p><strong>" + C.esc(r.name) + "</strong> · " + "★".repeat(n) + "☆".repeat(5 - n) +
+      " <small>· " + C.esc(String(r.createdAt || "").slice(0, 10)) + " · " + C.esc(r.ref) + "</small></p>" +
+      "<p>" + C.esc(r.comment) + "</p>" +
+      '<p><span class="badge ' + (r.approved ? "confirmed" : "pending") + '">' + (r.approved ? "Published" : "Waiting for approval") + "</span> " +
+      (r.approved
+        ? '<button class="btn btn-xs btn-ghost" data-act="hide" data-ref="' + C.esc(r.ref) + '">Hide</button> '
+        : '<button class="btn btn-xs" data-act="publish" data-ref="' + C.esc(r.ref) + '">Publish</button> ') +
+      '<button class="btn btn-xs btn-danger" data-act="delete" data-ref="' + C.esc(r.ref) + '">Delete</button></p></div>';
+  }).join("");
 }
 
-onStaffChange(isStaff => {
+$("list").addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const ref = b.dataset.ref, act = b.dataset.act;
+  b.disabled = true;
+  let out;
+  if (act === "publish") out = await setApproved(ref, true);
+  else if (act === "hide") out = await setApproved(ref, false);
+  else if (act === "delete") {
+    if (!confirm("Delete this review for good?")) { b.disabled = false; return; }
+    out = await removeReview(ref);
+  } else return;
+  $("msg").classList.remove("hidden");
+  say(out.ok ? "ok" : "bad", out.ok ? "Saved." : out.error);
+  if (!out.ok) b.disabled = false;
+});
+
+onStaffChange(on => {
   if (unsub) { unsub(); unsub = null; }
-  if (isStaff) {
-    if (!panel && !mount()) return;
+  $("gate").classList.toggle("hidden", on);
+  $("app").classList.toggle("hidden", !on);
+  if (on) {
     unsub = watchReviews(render, () => {
-      if (body) body.textContent = "Could not load reviews. Check the Firestore rules.";
+      $("msg").classList.remove("hidden");
+      say("bad", "Could not load reviews. Check your connection and the Firestore rules.");
     });
-  } else if (panel) {
-    panel.remove(); panel = null; body = null; title = null;
+  } else {
+    $("list").innerHTML = "";
   }
 });
