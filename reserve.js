@@ -30,7 +30,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     return v;
   };
 
-  // Day use: 8 hanggang 12 oras
+  // Day use: 8 to 12 hours
   (function fillDayHours() {
     let html = "";
     for (let h = C.config.dayHours.min; h <= C.config.dayHours.max; h++) html += '<option value="' + h + '">' + h + " hours</option>";
@@ -42,7 +42,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     const sel = $("dayTime"), keep = sel.value;
     const hours = Number($("dayHours").value) || C.config.dayHours.min;
     const lastStart = C.timeToMin(C.config.dayWindow.close) - hours * 60;
-    let html = '<option value="">Pumili ng oras ng simula…</option>';
+    let html = '<option value="">Select start time…</option>';
     for (let m = C.timeToMin(C.config.dayWindow.open); m <= lastStart; m += 30) {
       const t = C.minToTime(m);
       html += '<option value="' + t + '">' + C.fmtTime(t) + "</option>";
@@ -51,17 +51,17 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
   }
 
-  // Live paalala sa ilalim ng form: oras ng simula at tapos
+  // Live note under the form: start and end time
   function updateTimesNote() {
     const v = values(), note = $("timesNote");
     if (v.stayType === "day") {
       note.textContent = v.arrivalTime
         ? "Day use: " + C.fmtTime(v.arrivalTime) + " – " + C.fmtTime(C.endTimeFor("day", v.arrivalTime, v.dayHours)) + " (" + v.dayHours + " hours)"
-        : "Day use: " + C.config.dayHours.min + "–" + C.config.dayHours.max + " oras. Pumili ng oras ng simula (8:00 AM – 11:00 PM).";
+        : "Day use: " + C.config.dayHours.min + "–" + C.config.dayHours.max + " hours. Choose your start time (8:00 AM – 11:00 PM).";
       return;
     }
     const start = v.arrivalTime || C.config.defaultCheckIn;
-    note.textContent = "Per night: " + C.config.nightHours + " oras kada gabi. Check-in " + C.fmtTime(start) +
+    note.textContent = "Per night: " + C.config.nightHours + " hours per night. Check-in " + C.fmtTime(start) +
       (v.checkIn ? " (" + v.checkIn + ")" : "") + " → Check-out " + C.fmtTime(C.endTimeFor("night", start)) +
       (v.checkOut ? " (" + v.checkOut + ")" : "") + ".";
   }
@@ -74,7 +74,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     const wrap = form.querySelector('[data-field="checkOut"]');
     $("checkOut").disabled = false;      // laging enabled sa Per night
     $("checkOut").readOnly = false;
-    wrap.style.display = day ? "none" : ""; // itago ang check-out field kapag Day use
+    wrap.style.display = day ? "none" : ""; // hide the check-out field on Day use
     $("checkInLabel").textContent = day ? "Date" : "Check-in date";
     $("arrivalTime").style.display = day ? "none" : "";
     $("dayTime").style.display = day ? "" : "none";
@@ -171,23 +171,23 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
       '<p><span class="badge pay-' + state + '">' + C.PAYMENT_LABEL[state] + "</span></p>" +
       "<dl><dt>Total</dt><dd>" + C.fmtMoney(r.total) + "</dd>" +
       "<dt>Downpayment (" + C.config.downpaymentPercent + "%)</dt><dd><strong>" + C.fmtMoney(dp) + "</strong></dd>" +
-      "<dt>Balance</dt><dd>" + C.fmtMoney(r.total - dp) + " (bayad pagdating)</dd></dl>";
+      "<dt>Balance</dt><dd>" + C.fmtMoney(r.total - dp) + " (pay on arrival)</dd></dl>";
     if (state === "unpaid") {
-      h += "<p>Bayaran muna ang downpayment na <strong>" + C.fmtMoney(dp) + "</strong> gamit ang isa sa mga ito:</p><ul class=\"pay-list\">" +
+      h += "<p>Please pay the downpayment of <strong>" + C.fmtMoney(dp) + "</strong> using one of these:</p><ul class=\"pay-list\">" +
         C.config.paymentMethods.map(m => "<li><strong>" + C.esc(m.name) + "</strong><br><small>" + C.esc(m.account) + "</small>" +
           (m.qr ? '<br><img class="pay-qr" src="' + C.esc(m.qr) + '" alt="' + C.esc(m.name) + ' QR">' : "") + "</li>").join("") +
         "</ul><p><small>" + C.esc(C.config.paymentNote) + "</small></p>" +
         (r.proofUploaded
-          ? '<div class="notice ok">✓ Natanggap na namin ang proof of payment mo. Hintayin ang confirmation ng staff.</div>'
+          ? '<div class="notice ok">✓ We received your proof of payment. Please wait for the staff to confirm.</div>'
           : '<div class="proof-form" data-ref="' + C.esc(r.ref) + '" data-name="' + C.esc(r.fullName) + '" data-in="' + C.esc(r.checkIn) + '" data-out="' + C.esc(r.checkOut) + '">' +
-            "<label><strong>Proof of payment</strong> (screenshot ng bayad)</label>" +
+            "<label><strong>Proof of payment</strong> (screenshot of your payment)</label>" +
             '<input type="file" accept="image/*" class="proof-file">' +
             '<p style="margin-top:8px"><button type="button" class="btn btn-xs proof-send">Send proof of payment</button></p>' +
             '<div class="proof-msg" role="status"></div></div>');
     } else if (state === "dp_paid") {
-      h += "<p>Natanggap na ang downpayment. Ang natitirang balance ay " + C.fmtMoney(r.total - dp) + ", bayad pagdating.</p>";
+      h += "<p>Downpayment received. The remaining balance is " + C.fmtMoney(r.total - dp) + ", payable on arrival.</p>";
     } else {
-      h += "<p>Bayad na ang buong halaga. Salamat!</p>";
+      h += "<p>Fully paid. Thank you!</p>";
     }
     return h + "</div>";
   }
@@ -226,15 +226,15 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
       const msg = f.querySelector(".proof-msg"), btn = f.querySelector(".proof-send");
       btn.addEventListener("click", async () => {
         const file = f.querySelector(".proof-file").files[0];
-        if (!file) { msg.innerHTML = '<div class="notice bad">Pumili muna ng larawan.</div>'; return; }
+        if (!file) { msg.innerHTML = '<div class="notice bad">Please choose an image first.</div>'; return; }
         btn.disabled = true; msg.innerHTML = '<div class="notice info">Sending…</div>';
         try {
           const out = await C.submitProof(f.dataset.ref, await compress(file));
           if (out.ok) {
-            f.innerHTML = '<div class="notice ok">✓ Naipadala na ang proof of payment. Hintayin ang confirmation ng staff.</div>';
+            f.innerHTML = '<div class="notice ok">✓ Proof of payment sent. Please wait for the staff to confirm.</div>';
             notifyProof({ ref: f.dataset.ref, fullName: f.dataset.name, checkIn: f.dataset.in, checkOut: f.dataset.out }, C.config);
           } else { btn.disabled = false; msg.innerHTML = '<div class="notice bad">' + C.esc(out.error) + "</div>"; }
-        } catch (e) { btn.disabled = false; msg.innerHTML = '<div class="notice bad">Hindi mabasa ang larawan. Subukan ang ibang screenshot.</div>'; }
+        } catch (e) { btn.disabled = false; msg.innerHTML = '<div class="notice bad">Could not read that image. Please try another screenshot.</div>'; }
       });
     });
   }
