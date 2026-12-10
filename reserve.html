@@ -68,7 +68,13 @@
                 <input id="guests" type="number" min="1" value="2">
                 <div class="err"></div>
               </div>
+              <div class="field" data-field="arrivalTime">
+                <label for="arrivalTime">Expected arrival time <small>(optional)</small></label>
+                <input id="arrivalTime" type="time">
+                <div class="err"></div>
+              </div>
             </div>
+            <p class="sub" id="timesNote" style="margin-top:8px"></p>
             <div id="availMsg" class="notice info" role="status">Pick your check-in and check-out dates to check availability.</div>
             <p class="summary" id="summary"></p>
             <p style="margin-top:18px"><button type="submit" class="btn" id="submitBtn">Submit reservation</button></p>
