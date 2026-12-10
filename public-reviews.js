@@ -1,6 +1,6 @@
 /* Shows published guest reviews on index.html.
    The whole Reviews section (and its menu link) stays hidden until at least one review is published. */
-import { listApproved } from "./luxe-review.js";
+import { listApproved } from "./luxe-reviews.js";
 
 (async () => {
   try {
