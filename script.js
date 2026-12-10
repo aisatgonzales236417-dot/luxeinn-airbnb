@@ -1,34 +1,33 @@
+/* =========================================================
+   LuxeInn Staycation — site behaviour
+   Edit CONFIG below to change gallery photos and saved reserved dates.
+   (Live bookings from the database are merged in by luxe-db.js.)
+   ========================================================= */
 const CONFIG = {
-  dailyRate: 2100,      
-  includedGuests: 2,    
-  extraGuestFee: 2900,    
-  halfPaymentRate: 0.5,  
-  currency: "₱",
+  contactEmail: "luxeinvilla@gmail.com",
 
-
+  // Dates that always show as reserved (YYYY-MM-DD). Remove any that are not real bookings.
   reservedDates: [
     "2026-12-12", "2026-12-13", "2026-12-24", "2026-12-25",
     "2026-12-31", "2027-01-01", "2027-01-16", "2027-01-17"
   ],
 
-  
   gallery: [
-    { label: "Adult pool",        emoji: "🏊", image: ["Hottt/IMG_20261208_113454_062.webp"] },
-    { label: "Kiddie pool",       emoji: "🛟", image: ["Hottt/IMG_20261208_113716_525(1).webp"] },
-    { label: "Play Ground",     emoji: "🎉", image: ["Hottt/IMG_20261208_113632_914.webp"] },
-    { label: "Dining area",       emoji: "🍽️", image: ["Hottt/IMG_20261208_113849_757.webp"] },
-    { label: "Kitchen",           emoji: "🍳", image: ["Hottt/IMG_20261208_113839_291.webp"] },
-    { label: "Workspace",  emoji: "🎱", image: ["Hottt/IMG_20261208_113813_411.webp"] },
-    { label: "Bedroom",           emoji: "🛏️", image: ["Hottt/IMG_20261208_113735_450.webp"] },
-    { label: "Videoke room",      emoji: "🎤", image: ["Hottt/IMG_20261208_114007_688.webp"] },
-    { label: "Garden view",       emoji: "🌴", image: ["Hottt/IMG_20261208_113726_668.webp"] },
-    { label: "Window view",   emoji: "♨️", image: ["Hottt/IMG_20261208_113945_645.webp"] },
-    { label: "Parking area",      emoji: "🚗", image: ["Hottt/IMG_20261208_113919_372.webp"] },
-    { label: "Evening lights",    emoji: "🌙", colors: ["#2c3e7a", "#101a3f"] }
+    { label: "Adult pool",   image: "Hottt/IMG_20261208_113454_062.webp" },
+    { label: "Kiddie pool",  image: "Hottt/IMG_20261208_113716_525(1).webp" },
+    { label: "Playground",   image: "Hottt/IMG_20261208_113632_914.webp" },
+    { label: "Dining area",  image: "Hottt/IMG_20261208_113849_757.webp" },
+    { label: "Kitchen",      image: "Hottt/IMG_20261208_113839_291.webp" },
+    { label: "Workspace",    image: "Hottt/IMG_20261208_113813_411.webp" },
+    { label: "Bedroom",      image: "Hottt/IMG_20261208_113735_450.webp" },
+    { label: "Videoke room", image: "Hottt/IMG_20261208_114007_688.webp" },
+    { label: "Garden view",  image: "Hottt/IMG_20261208_113726_668.webp" },
+    { label: "Window view",  image: "Hottt/IMG_20261208_113945_645.webp" },
+    { label: "Parking area", image: "Hottt/IMG_20261208_113919_372.webp" }
+    // Add more photos like this: { label: "Name", image: "Hottt/filename.webp" }
   ]
 };
 
-const fmt = n => CONFIG.currency + Number(n).toLocaleString("en-PH");
 const $ = id => document.getElementById(id);
 
 /* ---------- Navbar ---------- */
@@ -42,41 +41,45 @@ function onScroll() {
 window.addEventListener("scroll", onScroll, { passive: true });
 onScroll();
 
+function closeMenu() {
+  navLinks.classList.remove("open");
+  navToggle.setAttribute("aria-expanded", "false");
+}
 navToggle.addEventListener("click", () => {
   const open = navLinks.classList.toggle("open");
   navToggle.setAttribute("aria-expanded", String(open));
 });
-navLinks.addEventListener("click", e => {
-  if (e.target.closest("a")) {
-    navLinks.classList.remove("open");
-    navToggle.setAttribute("aria-expanded", "false");
-  }
-});
+navLinks.addEventListener("click", e => { if (e.target.closest("a")) closeMenu(); });
+document.addEventListener("click", e => { if (!navbar.contains(e.target)) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 
 /* ---------- Gallery + Lightbox ---------- */
 const galleryGrid = $("galleryGrid");
 const lightbox = $("lightbox");
-const lbStage = $("lbStage");
+const lbImg = $("lbImg");
 const lbCaption = $("lbCaption");
 let current = 0;
+let lastFocus = null;
 
-function paint(el, item) {
-  if (item.image) {
-    el.style.background = `center / cover no-repeat url("${item.image}")`;
-  } else {
-    el.style.background = `linear-gradient(145deg, ${item.colors[0]}, ${item.colors[1]})`;
-  }
-}
+const photoSrc = item => encodeURI(item.image);
 
 CONFIG.gallery.forEach((item, i) => {
   const tile = document.createElement("button");
   tile.type = "button";
   tile.className = "tile";
-  tile.setAttribute("aria-label", `View ${item.label}`);
-  paint(tile, item);
-  tile.innerHTML =
-    (item.image ? "" : `<span class="emoji">${item.emoji}</span>`) +
-    `<span class="label">${String(i + 1).padStart(2, "0")} · ${item.label}</span>`;
+  tile.setAttribute("aria-label", `View photo: ${item.label}`);
+
+  const img = document.createElement("img");
+  img.src = photoSrc(item);
+  img.alt = "";
+  img.loading = "lazy";
+  img.decoding = "async";
+
+  const label = document.createElement("span");
+  label.className = "label";
+  label.textContent = `${String(i + 1).padStart(2, "0")} · ${item.label}`;
+
+  tile.append(img, label);
   tile.addEventListener("click", () => openLightbox(i));
   galleryGrid.appendChild(tile);
 });
@@ -85,40 +88,62 @@ function showSlide(i) {
   const n = CONFIG.gallery.length;
   current = (i + n) % n;
   const item = CONFIG.gallery[current];
-  paint(lbStage, item);
-  lbStage.textContent = item.image ? "" : item.emoji;
+  lbImg.src = photoSrc(item);
+  lbImg.alt = item.label;
   lbCaption.textContent = `${item.label} — photo ${current + 1} / ${n}`;
+  // Preload the neighbours so next/prev feel instant
+  [current + 1, current - 1].forEach(k => { new Image().src = photoSrc(CONFIG.gallery[(k + n) % n]); });
 }
 function openLightbox(i) {
+  lastFocus = document.activeElement;
   showSlide(i);
   lightbox.classList.add("open");
   lightbox.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+  $("lbClose").focus();
 }
 function closeLightbox() {
   lightbox.classList.remove("open");
   lightbox.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
 $("lbClose").addEventListener("click", closeLightbox);
 $("lbPrev").addEventListener("click", () => showSlide(current - 1));
 $("lbNext").addEventListener("click", () => showSlide(current + 1));
-lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLightbox(); });
+lightbox.addEventListener("click", e => { if (e.target === lightbox || e.target === $("lbStage")) closeLightbox(); });
 document.addEventListener("keydown", e => {
   if (!lightbox.classList.contains("open")) return;
   if (e.key === "Escape") closeLightbox();
   if (e.key === "ArrowLeft") showSlide(current - 1);
   if (e.key === "ArrowRight") showSlide(current + 1);
 });
+// Swipe left/right on phones
+let touchX = null;
+lightbox.addEventListener("touchstart", e => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+lightbox.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) showSlide(current + (dx < 0 ? 1 : -1));
+  touchX = null;
+}, { passive: true });
 
 /* ---------- Availability calendar ---------- */
 const reserved = new Set(CONFIG.reservedDates);
-window.luxeSetReserved = dates => { reserved.clear(); CONFIG.reservedDates.forEach(d => reserved.add(d)); dates.forEach(d => reserved.add(d)); renderCalendar(); };
+// Called by the database loader in index.html with the live list of reserved dates
+window.luxeSetReserved = dates => {
+  reserved.clear();
+  CONFIG.reservedDates.forEach(d => reserved.add(d));
+  dates.forEach(d => reserved.add(d));
+  renderCalendar();
+};
 const calGrid = $("calGrid");
 const calTitle = $("calTitle");
+const prevBtn = $("prevMonth");
 const today = new Date();
 today.setHours(0, 0, 0, 0);
-let view = new Date(today.getFullYear(), today.getMonth(), 1);
+const minView = new Date(today.getFullYear(), today.getMonth(), 1);
+let view = new Date(minView);
 
 const iso = (y, m, d) =>
   `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -128,6 +153,7 @@ function renderCalendar() {
   const m = view.getMonth();
   calTitle.textContent = view.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   calGrid.innerHTML = "";
+  prevBtn.disabled = view <= minView;
 
   const firstDow = new Date(y, m, 1).getDay();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
@@ -143,14 +169,15 @@ function renderCalendar() {
     let state = "free";
     if (date < today) state = "past";
     else if (reserved.has(iso(y, m, d))) state = "booked";
-    cell.className = `cal-day ${state}`;
+    cell.className = `cal-day ${state}` + (date.getTime() === today.getTime() ? " today" : "");
     cell.textContent = d;
-    cell.title = state === "booked" ? "Reserved" : state === "past" ? "Past" : "Available";
+    const stateText = state === "booked" ? "Reserved" : state === "past" ? "Past" : "Available";
+    cell.title = stateText;
+    cell.setAttribute("aria-label", `${date.toLocaleDateString("en-US", { month: "long", day: "numeric" })}: ${stateText}`);
     calGrid.appendChild(cell);
   }
 }
-$("prevMonth").addEventListener("click", () => {
-  const minView = new Date(today.getFullYear(), today.getMonth(), 1);
+prevBtn.addEventListener("click", () => {
   const prev = new Date(view.getFullYear(), view.getMonth() - 1, 1);
   if (prev >= minView) { view = prev; renderCalendar(); }
 });
@@ -168,7 +195,7 @@ faqItems.forEach(item => {
   });
 });
 
-/* ---------- Contact form (demo only: nothing is sent) ---------- */
+/* ---------- Contact form: opens the visitor's email app with the message filled in ---------- */
 $("contactForm").addEventListener("submit", e => {
   e.preventDefault();
   const status = $("formStatus");
@@ -182,10 +209,11 @@ $("contactForm").addEventListener("submit", e => {
     status.textContent = "Please fill in your name, a valid email and a message.";
     return;
   }
-  // TODO: connect this to your backend, Formspree, EmailJS, etc.
+  const subject = encodeURIComponent(`Inquiry from ${name} — LuxeInn Staycation`);
+  const body = encodeURIComponent(`${msg}\n\nName: ${name}\nEmail: ${email}`);
   status.className = "form-status ok";
-  status.textContent = "Thanks! (Demo only — connect this form to your own backend to receive inquiries.)";
-  e.target.reset();
+  status.textContent = "Opening your email app… If nothing opens, message us on Messenger or call 0906 272 9071.";
+  window.location.href = `mailto:${CONFIG.contactEmail}?subject=${subject}&body=${body}`;
 });
 
 /* ---------- Footer year ---------- */
