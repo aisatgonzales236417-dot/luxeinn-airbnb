@@ -1,4 +1,4 @@
-import { submitReview } from "./luxe-reviews.js";
+import { submitReview } from "./luxe-review.js";
 
 const $ = id => document.getElementById(id);
 
