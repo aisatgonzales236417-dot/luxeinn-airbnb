@@ -4,7 +4,7 @@
    ========================================================= */
 export const config = {
   maxGuests: 6,
-  maxNights: 30,
+  maxNights: 7,
   checkInTime: "2:00 PM",   // shown to guests
   checkOutTime: "12:00 PM",
   pendingHours: 24,         // unconfirmed requests are auto-cancelled after this many hours
