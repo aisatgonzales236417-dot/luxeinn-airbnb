@@ -15,7 +15,8 @@
 import { auth, db } from "./firebase.js";
 import {
   signInWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged,
-  EmailAuthProvider, reauthenticateWithCredential, updatePassword
+  EmailAuthProvider, reauthenticateWithCredential, updatePassword,
+  sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   collection, doc, getDoc, getDocs, runTransaction, onSnapshot, updateDoc, setDoc, deleteField
@@ -80,6 +81,7 @@ export function publicView(g, token) {
   GUEST_KEYS.forEach(k => { if (g[k] !== undefined) v[k] = g[k]; });
   v.code = g.ref + "-" + token;
   v.proofUploaded = !!g.proofImage;
+  v.emailVerified = !!g.emailVerified;
   if (g.status === "confirmed" || g.status === "checked_in") v.qr = C.qrPayload({ ref: g.ref, token });
   return v;
 }
@@ -147,6 +149,45 @@ export async function lookup(code, email) {
   } catch (e) { return { ok: false, error: fbMessage(e) }; }
 }
 
+/* ---------- email verification (Firebase Auth email link) ----------
+   1. Pagkatapos mag-book, pinapadala ng Firebase ang link sa email ng bisita.
+   2. Kapag na-click ng bisita ang link, bumabalik siya sa reserve.html at
+      nagiging "emailVerified: true" ang guest doc niya. Hindi ito mapepeke dahil
+      sinusuri ng Firestore rules na ang email sa Firebase login ay tugma at verified.
+   3. Nakikita ng staff sa dashboard kung verified na ang email. */
+export async function sendVerifyEmail(code, email) {
+  const p = parseCode(code);
+  if (!p) return { ok: false };
+  try {
+    const url = new URL("reserve.html", window.location.href);
+    url.searchParams.set("code", code);
+    url.searchParams.set("verify", "1");
+    url.hash = "track";
+    await sendSignInLinkToEmail(auth, String(email || "").trim().toLowerCase(), { url: url.href, handleCodeInApp: true });
+    return { ok: true };
+  } catch (e) {
+    console.warn("Verification email failed", e && e.code);
+    return { ok: false, error: "Could not send the verification email." };
+  }
+}
+
+// Tinatawag pagbukas ng reserve.html. Kapag galing sa email link, tinatapos ang verification.
+export async function completeVerification() {
+  if (!isSignInWithEmailLink(auth, window.location.href)) return { handled: false };
+  const p = parseCode(new URLSearchParams(window.location.search).get("code"));
+  if (!p) return { handled: true, ok: false, error: "This verification link is not valid." };
+  try {
+    const g = await getDoc(guestRef(p.token));
+    if (!g.exists()) return { handled: true, ok: false, error: "We couldn't find that reservation." };
+    await signInWithEmailLink(auth, g.data().email, window.location.href);
+    await updateDoc(guestRef(p.token), { emailVerified: true });
+    await fbSignOut(auth);
+    return { handled: true, ok: true };
+  } catch (e) {
+    return { handled: true, ok: false, error: "This verification link is invalid or has expired. Please make a new reservation request or contact the resort." };
+  }
+}
+
 /* ---------- staff access (Firebase Auth: staff email + PIN as password) ---------- */
 export function onStaffChange(cb) {
   return onAuthStateChanged(auth, u => cb(!!u && u.email === C.config.staffEmail));
@@ -210,7 +251,10 @@ export function watchAll(cb, errCb) {
         proofImage: g.proofImage !== undefined ? g.proofImage : r.proofImage,
         proofAt: g.proofAt !== undefined ? g.proofAt : r.proofAt,
         proofRejected: g.proofRejected || r.proofRejected,
-        proofRejectReason: g.proofRejectReason || r.proofRejectReason
+        proofRejectReason: g.proofRejectReason || r.proofRejectReason,
+        emailVerified: !!g.emailVerified,
+        // Palatandaan lang sa dashboard (sa tabi ng phone). Hindi ito sinusulat pabalik sa database.
+        phone: r.phone + (g.emailVerified ? "  ·  ✓ email verified" : "  ·  ✗ email not verified")
       });
     }).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
   };
