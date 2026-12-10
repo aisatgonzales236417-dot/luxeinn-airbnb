@@ -6,7 +6,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   const C = Object.assign({}, Core, DB);
   const $ = id => document.getElementById(id);
   const form = $("bookForm");
-  const fields = ["fullName", "email", "phone", "checkIn", "checkOut", "guests", "arrivalTime"];
+  const fields = ["stayType", "fullName", "email", "phone", "checkIn", "checkOut", "guests", "arrivalTime"];
   $("timesNote").textContent = "Check-in from " + C.config.checkInTime + " · Check-out by " + C.config.checkOutTime + ".";
   let blocked = new Set(C.config.reservedDates);
   let loaded = false;
@@ -25,6 +25,16 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     });
   }
   const values = () => Object.fromEntries(fields.map(f => [f, $(f).value]));
+
+  // Day use = 1 day only: check-out is automatic (check-in + 1) and locked.
+  function applyStayType() {
+    const day = $("stayType").value === "day";
+    $("checkOut").disabled = day;
+    if (day) $("checkOut").value = $("checkIn").value ? C.addDays($("checkIn").value, 1) : "";
+    $("timesNote").textContent = day
+      ? "Day use: para sa napili mong check-in date lang."
+      : "Check-in from " + C.config.checkInTime + " · Check-out by " + C.config.checkOutTime + ".";
+  }
 
   /* ----- live availability ----- */
   function refreshAvailability() {
@@ -49,11 +59,10 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     if (!loaded) { box.className = "notice info"; box.textContent = "Checking availability…"; return; }
     const free = !C.nightList(v.checkIn, v.checkOut).some(n => blocked.has(n));
     if (free) {
-      const n = C.nightsBetween(v.checkIn, v.checkOut);
+      const p = C.priceFor(v.stayType, v.guests, v.checkIn, v.checkOut);
       box.className = "notice ok";
       box.textContent = "✓ Available for your dates.";
-      sum.innerHTML = "<strong>" + n + " night" + (n > 1 ? "s" : "") + "</strong> × " +
-        C.fmtMoney(C.config.dailyRate) + " = <strong>" + C.fmtMoney(n * C.config.dailyRate) + "</strong> (base rate)";
+      sum.innerHTML = C.esc(C.priceText(p)) + " = <strong>" + C.fmtMoney(p.total) + "</strong>";
     } else {
       box.className = "notice bad";
       box.textContent = "✕ Sorry, those dates overlap an existing reservation. Please choose different dates.";
@@ -65,9 +74,12 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
       $("checkOut").min = min;
       if ($("checkOut").value && $("checkOut").value <= $("checkIn").value) $("checkOut").value = "";
     }
+    applyStayType();
     refreshAvailability();
   });
   $("checkOut").addEventListener("change", refreshAvailability);
+  $("stayType").addEventListener("change", () => { applyStayType(); refreshAvailability(); });
+  $("guests").addEventListener("input", refreshAvailability);
 
   /* ----- rendering a reservation ----- */
   function card(r, heading) {
@@ -77,11 +89,14 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
       '<p><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></p>" +
       "<dl>" +
       "<dt>Name</dt><dd>" + C.esc(r.fullName) + "</dd>" +
+      "<dt>Stay type</dt><dd>" + (r.stayType === "day" ? "Day use" : "Per night") + "</dd>" +
       "<dt>Check-in</dt><dd>" + C.esc(r.checkIn) + "</dd>" +
       "<dt>Check-out</dt><dd>" + C.esc(r.checkOut) + "</dd>" +
       "<dt>Guests</dt><dd>" + r.guests + "</dd>" +
       (r.arrivalTime ? "<dt>Arrival</dt><dd>" + C.esc(r.arrivalTime) + "</dd>" : "") +
-      "<dt>Base total</dt><dd>" + C.fmtMoney(r.total) + " (" + r.nights + " night" + (r.nights > 1 ? "s" : "") + ")</dd>" +
+      "<dt>Total</dt><dd>" + C.fmtMoney(r.total) + " (" + (r.stayType
+        ? C.esc(C.priceText({ stayType: r.stayType, nights: r.nights, base: r.baseRate, extraPax: r.extraPax || 0 }))
+        : r.nights + " night" + (r.nights > 1 ? "s" : "")) + ")</dd>" +
       "</dl>" +
       statusNote(r) +
       paymentBlock(r) +
@@ -202,6 +217,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     $("guests").value = 2;
     $("arrivalTime").value = "";
     $("checkOut").min = today;
+    applyStayType();
     $("tRef").value = out.reservation.ref;
     $("tEmail").value = out.reservation.email;
     refreshAvailability();
@@ -221,6 +237,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     drawQr(box);
   });
 
+  applyStayType();
   refreshAvailability();
   // Real-time: updates the moment anyone books or cancels.
   C.watchBlocked(set => { blocked = set; loaded = true; refreshAvailability(); },
