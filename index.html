@@ -3,35 +3,69 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LuxeInn Staycation — Premium Condo Staycation ✨</title>
-  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAEIklEQVR42u1bPUsrXRB+zleCoqCIhXZBS0sL7RRELATxD5jOv+APEbWwUkFrwUZQBBuLLSyFgIViIKIYNVFjds/O27xnbzbR6+bezWZzswNLSHaymzxnzswzH8sAELpYOLpcEgASALpcZBAlxhiEEL7PtNYg+uU/Oefg3I+n4zi+90IIMMaa0iEiaK1bBgDr9ijwWwvgnMN1XWQyGWSzWbiuC8YYGGPY3t5GPp+HEAJaa0xNTWFhYQFaawgh8Pn5ifX1dZTLZU9ncXERk5OTns7DwwO2trbguq53r2w2i0wm4+nkcjns7+9751sh9N0hhCAAND8/T/UyPT1NACiVShEAWltba9AZHR0lAKSUIgC0u7vrO5/P50lK6buXZVk+nfPzc9/5sI9APqBarcJxHGitwTkHYwy2bft03t/f4TgObNuGUgqlUqlhxV5fX+E4DqrVKlKpFB4fHxvuVSwWfTrFYjEeTlBKCcaYB0C9M+OcQ0oJIoKUElI2XloIASklXNcNrFPvfJMwmACQAJAAkACQAJAAkACQAJAAkAAQXS7QbjG5R33+8dsUl+jfAICIQEQNlaOusQClFPr6+iCE+LEgQkTgnMO2bXx8fHQ2ACYNnpmZQS6XC2T+WmsopXB8fIyVlRWvEtXRFpBOpzEyMtLUd4aHhzt3C2itveqT2f9EFNgCOOeoVCqdC8DAwMC31aIg/gIABgcHOw8AE7Y2NjYwPj4O27Yb+gw/ieu6UErh6uoqcCiMHQA7OzuhXTNIGb3tAJiOEmMMRPRl9+hP/nhQ3iDbverVarXpVftniFA6ncbExAS01n+96rVEqFQq4fb2Nr4AGOc2NjaGy8vLUEOoUgpHR0dYWlqKPxEyDZew/UkzzZRIAXBdF1prn8kHzdqCWoAQoqnEKVIAent7IYRoWbvLWFN/f3+8ADCefXNzEycnJ6E5va+coBACd3d38eIB5odYlgXLsiInV20DwJi7ITlfjdG0CvD69n3kABARnp+ffWGolbM+sSNCSiksLy/j6ekJnPNQvf1PROj+/h6WZXmWFykAxrn19PRgb2+vLat6enqKubk5cM7bR4SIKHJeb3jA29tbe7ZAbQWnlvJG6fVNZhk5AObGZpaoLQ7tfyLUDL3+awCMmR8cHODi4gKO47QNALMQZrIsEiJkzL1QKKBQKMQqxLWUCJlxNkN0zAhdFOHupygUCREyA42talnFlgiZ/b26uoqbm5tALasoTV5KievraxweHgYiQkCAWeHZ2VkiItJaUyfI2dlZ4Pli2Qy6tTG+/nmBOIghQi8vL+FuAePkagsZYZaywsw/al9DA8BxHJTLZa/3FlfRWkNK2RQVDvTESCqVwtDQUOxM/jtrrVQqgcfsk0dmmg1/nSJBrbXrLSCZE0wASADobvkPt0kqjrOUaqwAAAAASUVORK5CYII=">
-  <link rel="apple-touch-icon" href="data:image/png;base64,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">
+  <title>LuxeInn Staycation — Premium Condo Staycation in Trece Martires, Cavite</title>
+  <!--FAVICONS-->
   <meta name="description" content="LuxeInn Staycation, a private condo staycation in Trece Martires, Cavite with two pools, hot spring water, a kitchen, videoke and Wi-Fi. Book online.">
   <meta name="theme-color" content="#1a1919">
+  <link rel="canonical" href="https://aisatgonzales236417-dot.github.io/luxeinn-airbnb/">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="LuxeInn Staycation">
+  <meta property="og:locale" content="en_PH">
   <meta property="og:title" content="LuxeInn Staycation — Premium Condo Staycation">
   <meta property="og:description" content="Private condo staycation in Trece Martires, Cavite with two pools, hot spring water, a kitchen, videoke and Wi-Fi. Book online.">
   <meta property="og:url" content="https://aisatgonzales236417-dot.github.io/luxeinn-airbnb/">
   <meta property="og:image" content="https://aisatgonzales236417-dot.github.io/luxeinn-airbnb/Hottt/IMG_20261208_113454_062.webp">
+  <meta property="og:image:alt" content="Swimming pool at LuxeInn Staycation">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="LuxeInn Staycation — Premium Condo Staycation">
+  <meta name="twitter:description" content="Private condo staycation in Trece Martires, Cavite with two pools, hot spring water, a kitchen, videoke and Wi-Fi.">
+  <meta name="twitter:image" content="https://aisatgonzales236417-dot.github.io/luxeinn-airbnb/Hottt/IMG_20261208_113454_062.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "LodgingBusiness",
+    "name": "LuxeInn Staycation",
+    "description": "Private premium condo staycation with two swimming pools, hot spring water, kitchen, videoke, Wi-Fi and parking.",
+    "url": "https://aisatgonzales236417-dot.github.io/luxeinn-airbnb/",
+    "image": "https://aisatgonzales236417-dot.github.io/luxeinn-airbnb/Hottt/IMG_20261208_113454_062.webp",
+    "telephone": "+639062729071",
+    "email": "luxeinvilla@gmail.com",
+    "priceRange": "₱2,100 - ₱2,900",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "SMDC Hope Residences, San Agustin",
+      "addressLocality": "Trece Martires",
+      "addressRegion": "Cavite",
+      "postalCode": "4109",
+      "addressCountry": "PH"
+    },
+    "amenityFeature": [
+      { "@type": "LocationFeatureSpecification", "name": "Swimming pool", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Free Wi-Fi", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Parking", "value": true },
+      { "@type": "LocationFeatureSpecification", "name": "Kitchen", "value": true }
+    ]
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- NAVIGATION -->
   <header class="navbar" id="navbar">
     <div class="container nav-inner">
       <a href="#home" class="brand">
-        <img src="logo (2).jpg" alt="LuxeInn logo" width="50">
+        <img src="logo (2).jpg" alt="LuxeInn logo" height="44">
         <span class="brand-name">LuxeInn Staycation</span>
       </a>
-      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
         <span></span><span></span><span></span>
       </button>
-      <nav class="nav-links" id="navLinks">
+      <nav class="nav-links" id="navLinks" aria-label="Main">
         <a href="#home">Home</a>
         <a href="#gallery">Gallery</a>
         <a href="#amenities">Amenities</a>
@@ -51,14 +85,18 @@
     </div>
   </header>
 
+  <main id="main">
+
   <!-- HERO -->
   <section class="hero" id="home">
-    <div class="hero-overlay"></div>
     <div class="container hero-content">
-      <p class="eyebrow">✨𝐄𝐯𝐞𝐫𝐲 𝐜𝐨𝐫𝐧𝐞𝐫 𝐢𝐬 𝐰𝐨𝐫𝐭𝐡 𝐭𝐡𝐞 𝐬𝐭𝐚𝐲! 🤍</p>
-      <h1>LuxeInn <br>Staycation</h1>
+      <p class="eyebrow"><span aria-hidden="true">✨</span> Every corner is worth the stay! <span aria-hidden="true">🤍</span></p>
+      <h1>LuxeInn <span>Staycation</span></h1>
       <p class="hero-sub">Whether you’re planning a family trip, a romantic escape, or a weekend with friends, this is the perfect place to unwind.</p>
-      <a href="reserve.html" class="btn">Book Your Stay Now</a>
+      <div class="hero-cta">
+        <a href="reserve.html" class="btn">Book Your Stay Now</a>
+        <a href="#rates" class="btn btn-ghost">See rates</a>
+      </div>
       <div class="hero-stats">
         <div><strong>6</strong><span>Maximum guests</span></div>
         <div><strong>2</strong><span>Swimming pools</span></div>
@@ -85,9 +123,9 @@
         </ul>
       </div>
       <div class="about-visuals">
-        <div class="visual v1"><span>🏊 Pool <img src="Hottt/IMG_20261208_113454_062.webp" alt="Pool"></span></div>
-        <div class="visual v2"><span>🍳 Kitchen <img src="Hottt/kt(1).webp" alt="Kitchen"></span></div>
-        <div class="visual v3"><span>🚿 Hot &amp; Cold Shower <img src="Hottt/coke(1).webp" alt="Hot and cold shower"></span></div>
+        <figure class="visual v1"><img src="Hottt/IMG_20261208_113454_062.webp" alt="Swimming pool at LuxeInn" loading="lazy" decoding="async"><figcaption>🏊 Pool</figcaption></figure>
+        <figure class="visual v2"><img src="Hottt/kt(1).webp" alt="Kitchen at LuxeInn" loading="lazy" decoding="async"><figcaption>🍳 Kitchen</figcaption></figure>
+        <figure class="visual v3"><img src="Hottt/coke(1).webp" alt="Hot and cold shower at LuxeInn" loading="lazy" decoding="async"><figcaption>🚿 Hot &amp; Cold Shower</figcaption></figure>
       </div>
     </div>
   </section>
@@ -96,9 +134,9 @@
   <section class="section alt" id="gallery">
     <div class="container">
       <div class="section-head">
-        <p class="eyebrow dark">Resort highlights</p>
+        <p class="eyebrow dark">Take a look around</p>
         <h2>Gallery</h2>
-                <p>Click any tile to view it larger.</p>
+        <p>Click any photo to view it larger.</p>
       </div>
       <div class="gallery-grid" id="galleryGrid"></div>
     </div>
@@ -114,22 +152,22 @@
       </div>
       <div class="card-grid">
         <article class="card">
-          <div class="card-icon">🏊</div>
+          <div class="card-icon" aria-hidden="true">🏊</div>
           <h3>Swimming &amp; Relaxation</h3>
           <p>1 adult pool, 1 kiddie pool and playground.</p>
         </article>
         <article class="card">
-          <div class="card-icon">🛏️</div>
+          <div class="card-icon" aria-hidden="true">🛏️</div>
           <h3>Accommodation</h3>
-          <p>air-conditioned rooms and an air-conditioned function hall.</p>
+          <p>Air-conditioned rooms and an air-conditioned function hall.</p>
         </article>
         <article class="card">
-          <div class="card-icon">🍽️</div>
+          <div class="card-icon" aria-hidden="true">🍽️</div>
           <h3>Kitchen &amp; Dining</h3>
           <p>Kitchen, dining area, refrigerator, water dispenser, long tables and 4 chairs.</p>
         </article>
         <article class="card">
-          <div class="card-icon">🎤</div>
+          <div class="card-icon" aria-hidden="true">🎤</div>
           <h3>Entertainment &amp; Convenience</h3>
           <p>Videoke, free Wi-Fi and secure parking.</p>
         </article>
@@ -137,23 +175,8 @@
     </div>
   </section>
 
-  <!-- FEES -->
-  <section class="section alt" id="fees">
-    <div class="container narrow">
-      <div class="section-head">
-        <p class="eyebrow dark">Good to know</p>
-        <h2>Exclusions &amp; Additional Fees</h2>
-        <p>Paid separately on arrival and not included in the base rate.</p>
-      </div>
-      <ul class="fee-list">
-        <li><strong>Extra guests:</strong> ₱500 per person (adults and kids) beyond 4 guests. Maximum of 6 guests.</li>
-        <li><strong>Downpayment:</strong> pay 20% of the total once your reservation is confirmed. The balance is paid on arrival or online. Cancellation and refund terms are shown at booking.</li>
-      </ul>
-    </div>
-  </section>
-
   <!-- RATES -->
-  <section class="section" id="rates">
+  <section class="section alt" id="rates">
     <div class="container">
       <div class="section-head">
         <p class="eyebrow dark">Rates</p>
@@ -163,28 +186,42 @@
       <div class="card-grid rate-grid">
         <article class="card best">
           <h3>Overnight stay</h3>
-          <div class="rate-price">₱2,200</div>
-          <p class="rate-pax">1 to 2 guests</p>
-          <div class="rate-price">₱2,900</div>
-          <p class="rate-pax">3 to 4 guests</p>
+          <ul class="rate-rows">
+            <li><span class="rate-pax">1 to 2 guests</span><span class="rate-price">₱2,200</span></li>
+            <li><span class="rate-pax">3 to 4 guests</span><span class="rate-price">₱2,900</span></li>
+          </ul>
           <p>22 hours per night, with an air-conditioned room, both pools and hot spring water.</p>
         </article>
         <article class="card">
           <h3>Day use</h3>
-          <div class="rate-price">₱2,100</div>
-          <p class="rate-pax">1 to 2 guests</p>
-          <div class="rate-price">₱2,900</div>
-          <p class="rate-pax">3 to 4 guests</p>
+          <ul class="rate-rows">
+            <li><span class="rate-pax">1 to 2 guests</span><span class="rate-price">₱2,100</span></li>
+            <li><span class="rate-pax">3 to 4 guests</span><span class="rate-price">₱2,900</span></li>
+          </ul>
           <p>Stay 8 to 12 hours, any time between 8:00 AM and 11:00 PM.</p>
         </article>
       </div>
-      <p class="rate-note"><strong>Extra guests:</strong> ₱500 per person beyond 4 guests, up to 6 guests in total. The amount is added to your total when you book.</p>
       <p class="center"><a href="reserve.html" class="btn">Book a date</a></p>
     </div>
   </section>
 
+  <!-- EXTRA GUESTS & PAYMENT -->
+  <section class="section" id="fees">
+    <div class="container narrow">
+      <div class="section-head">
+        <p class="eyebrow dark">Good to know</p>
+        <h2>Extra Guests &amp; Payment</h2>
+        <p>A few things to know before you book.</p>
+      </div>
+      <ul class="fee-list">
+        <li><strong>Extra guests:</strong> ₱500 per person (adults and kids) beyond 4 guests. Maximum of 6 guests. The amount is added to your total when you book.</li>
+        <li><strong>Downpayment:</strong> pay 20% of the total once your reservation is confirmed. The balance is paid on arrival or online. Cancellation and refund terms are shown at booking.</li>
+      </ul>
+    </div>
+  </section>
+
   <!-- AVAILABILITY -->
-  <section class="section" id="availability">
+  <section class="section alt" id="availability">
     <div class="container narrow">
       <div class="section-head">
         <p class="eyebrow dark">Plan your date</p>
@@ -194,7 +231,7 @@
       <div class="calendar" id="calendar">
         <div class="cal-head">
           <button type="button" id="prevMonth" aria-label="Previous month">‹</button>
-          <strong id="calTitle">Loading…</strong>
+          <strong id="calTitle" aria-live="polite">Loading…</strong>
           <button type="button" id="nextMonth" aria-label="Next month">›</button>
         </div>
         <div class="cal-weekdays">
@@ -212,7 +249,7 @@
   </section>
 
   <!-- REVIEWS (stays hidden until the first review is published from the staff page) -->
-  <section class="section alt" id="reviews" hidden>
+  <section class="section" id="reviews" hidden>
     <div class="container">
       <div class="section-head">
         <p class="eyebrow dark">Guest reviews</p>
@@ -224,7 +261,7 @@
   </section>
 
   <!-- FAQ -->
-  <section class="section" id="faq">
+  <section class="section alt" id="faq">
     <div class="container narrow">
       <div class="section-head">
         <p class="eyebrow dark">Questions</p>
@@ -249,18 +286,18 @@
         </details>
         <details>
           <summary>Can I cancel or reschedule?</summary>
-          <p>Send a request to the resort team. A reschedule keeps the same number of days and needs an available date. <em>(Sample policy.)</em></p>
+          <p>Send a request to the resort team. A reschedule keeps the same number of days and needs an available date.</p>
         </details>
         <details>
           <summary>Are there other fees?</summary>
-          <p>Yes — see “Exclusions &amp; Additional Fees” above. Those are paid separately on arrival.</p>
+          <p>Only for extra guests: ₱500 per person beyond 4 guests, up to 6 guests in total. The amount is added to your total when you book.</p>
         </details>
       </div>
     </div>
   </section>
 
   <!-- CONTACT -->
-  <section class="section alt" id="contact">
+  <section class="section" id="contact">
     <div class="container">
       <div class="section-head">
         <p class="eyebrow dark">Get in touch</p>
@@ -273,33 +310,40 @@
           <p><strong>Contact number:</strong> <a href="tel:+639062729071">0906 272 9071</a></p>
           <p><strong>Email:</strong> <a href="mailto:luxeinvilla@gmail.com">luxeinvilla@gmail.com</a></p>
           <p><strong>Location:</strong> SMDC Hope Residences San Agustin, Trece Martires, Philippines, 4109</p>
+          <div class="quick-actions">
+            <a class="btn btn-small" href="tel:+639062729071">📞 Call us</a>
+            <a class="btn btn-small btn-outline" href="https://www.facebook.com/share/1DiLn7Qk7r/" target="_blank" rel="noopener">💬 Messenger</a>
+          </div>
           <form class="contact-form" id="contactForm" novalidate>
-            <input type="text" id="cName" placeholder="Your name" required>
-            <input type="email" id="cEmail" placeholder="Your email" required>
-            <textarea id="cMsg" rows="3" placeholder="Preferred date, number of guests, questions…" required></textarea>
+            <label class="sr-only" for="cName">Your name</label>
+            <input type="text" id="cName" name="name" placeholder="Your name" autocomplete="name" required>
+            <label class="sr-only" for="cEmail">Your email</label>
+            <input type="email" id="cEmail" name="email" placeholder="Your email" autocomplete="email" required>
+            <label class="sr-only" for="cMsg">Your message</label>
+            <textarea id="cMsg" name="message" rows="4" placeholder="Preferred date, number of guests, questions…" required></textarea>
             <button type="submit" class="btn">Send Inquiry</button>
             <p class="form-status" id="formStatus" role="status"></p>
           </form>
         </div>
         <div class="map-box">
-          <div class="map-placeholder">
-            <span>📍</span>
-            <p>SMDC Hope Residences San Agustin, Trece Martires, Philippines, 4109</p>
-            <a href="https://maps.app.goo.gl/h7ynXpU9VryNsED37" target="_blank" rel="noopener">
-              <img src="10.jpg" alt="Map to LuxeInn Staycation">
-            </a>
-          </div>
+          <iframe
+            title="Map showing the location of LuxeInn Staycation"
+            src="https://www.google.com/maps?q=SMDC%20Hope%20Residences%20San%20Agustin%20Trece%20Martires%20Cavite&amp;output=embed"
+            loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+          <a class="map-link" href="https://maps.app.goo.gl/h7ynXpU9VryNsED37" target="_blank" rel="noopener">📍 Open in Google Maps</a>
         </div>
       </div>
     </div>
   </section>
+
+  </main>
 
   <!-- FOOTER -->
   <footer class="footer">
     <div class="container footer-grid">
       <div>
         <div class="brand light">
-          <img src="logo (2).jpg" alt="LuxeInn logo" width="30">
+          <img src="logo (2).jpg" alt="LuxeInn logo" height="34">
           <span class="brand-name">LuxeInn Staycation</span>
         </div>
         <p>Where every stay feels like a five-star retreat. ✨</p>
@@ -318,8 +362,8 @@
         <h4>Contact Info</h4>
         <ul>
           <li>SMDC Hope Residences San Agustin, Trece Martires, Philippines, 4109</li>
-          <li>0906 272 9071</li>
-          <li>luxeinvilla@gmail.com</li>
+          <li><a href="tel:+639062729071">0906 272 9071</a></li>
+          <li><a href="mailto:luxeinvilla@gmail.com">luxeinvilla@gmail.com</a></li>
         </ul>
       </div>
       <div>
@@ -335,11 +379,11 @@
   </footer>
 
   <!-- LIGHTBOX -->
-  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="Photo viewer">
-    <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
-    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Previous photo">❮</button>
-    <div class="lb-stage" id="lbStage"></div>
-    <button class="lb-nav lb-next" id="lbNext" aria-label="Next photo">❯</button>
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button class="lb-close" id="lbClose" type="button" aria-label="Close">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="Previous photo">❮</button>
+    <div class="lb-stage" id="lbStage"><img id="lbImg" alt=""></div>
+    <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="Next photo">❯</button>
     <p class="lb-caption" id="lbCaption"></p>
   </div>
 
@@ -355,8 +399,10 @@
 
   <script type="module">
     // Load reserved dates from the shared database so the calendar matches real bookings.
-    import { watchBlocked } from "./luxe-db.js";
-    watchBlocked(set => window.luxeSetReserved([...set]));   // live: updates without refreshing
+    // If the database can't be reached, the calendar still works with the saved dates in script.js.
+    import("./luxe-db.js")
+      .then(({ watchBlocked }) => watchBlocked(set => window.luxeSetReserved([...set])))   // live: updates without refreshing
+      .catch(err => console.warn("Live availability unavailable, showing saved dates only.", err));
   </script>
 </body>
 </html>
