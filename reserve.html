@@ -84,7 +84,7 @@
                 <div class="err"></div>
               </div>
               <div class="field" data-field="checkIn">
-                <label for="checkIn">Check-in date</label>
+                <label for="checkIn" id="checkInLabel">Check-in date</label>
                 <input id="checkIn" type="date">
                 <div class="err"></div>
               </div>
@@ -100,8 +100,10 @@
                 <div class="err"></div>
               </div>
               <div class="field" data-field="arrivalTime">
-                <label for="arrivalTime">Expected arrival time <small>(optional)</small></label>
+                <label for="arrivalTime" id="arrivalLabel">Expected arrival time <small>(optional)</small></label>
                 <input id="arrivalTime" type="time">
+                <select id="dayHours" style="display:none;margin-bottom:8px"></select>
+                <select id="dayTime" style="display:none"></select>
                 <div class="err"></div>
               </div>
             </div>
