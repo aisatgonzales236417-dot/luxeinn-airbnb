@@ -4,6 +4,7 @@ import { listApproved } from "./luxe-review.js";
 (async () => {
   try {
     const list = await listApproved(9);
+    console.log("Published reviews found:", list.length);
     const grid = document.getElementById("reviewGrid");
     const section = document.getElementById("reviews");
     if (!list.length || !grid || !section) return;
@@ -35,6 +36,6 @@ import { listApproved } from "./luxe-review.js";
     const link = document.getElementById("navReviews");
     if (link) link.style.display = "";
   } catch (e) {
-    /* If reviews can't load, the section simply stays hidden. */
+    console.warn("Reviews failed to load:", e);
   }
 })();
