@@ -139,6 +139,11 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   ["dayTime", "arrivalTime", "checkOut"].forEach(id => $(id).addEventListener("change", updateTimesNote));
 
   /* ----- rendering a reservation ----- */
+  function verifyNote(r) {
+    if (r.emailVerified) return '<div class="notice ok">✓ Email verified</div>';
+    if (!["pending", "confirmed"].includes(r.status)) return "";
+    return '<div class="notice info">Please check your email (and the Spam folder) and click the verification link we sent you.</div>';
+  }
   function card(r, heading) {
     return '<div class="res-card">' +
       "<h3>" + C.esc(heading) + "</h3>" +
@@ -158,6 +163,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
         ? C.esc(C.priceText({ stayType: r.stayType, nights: r.nights, base: r.baseRate, extraPax: r.extraPax || 0 }))
         : r.nights + " night" + (r.nights > 1 ? "s" : "")) + ")</dd>" +
       "</dl>" +
+      verifyNote(r) +
       statusNote(r) +
       paymentBlock(r) +
       (r.qr ? '<div class="qr-box" data-qr="' + C.esc(r.qr) + '"></div>' : "") +
@@ -269,8 +275,9 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     }
     showErrors({});
     sendStatusEmail(out.reservation, C.config); // fire and forget: "request received" email
+    C.sendVerifyEmail(out.reservation.code, out.reservation.email); // fire and forget: email verification link
     panel.innerHTML = card(out.reservation, "Reservation submitted ✓") +
-      '<div class="notice info">Save your reference code. You will need it (with your email) to check the status.</div>';
+      '<div class="notice info">Save your reference code. You will need it (with your email) to check the status. We also sent a link to your email to verify it. Please click it (check Spam too).</div>';
     panel.classList.remove("hidden");
     drawQr(panel);
     form.reset();
@@ -302,6 +309,13 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   refreshAvailability();
   const qc = new URLSearchParams(location.search).get("code");
   if (qc) $("tRef").value = qc.toUpperCase();
+  // Kapag galing sa verification link sa email, tapusin ang verification.
+  C.completeVerification().then(r => {
+    if (!r.handled) return;
+    $("trackResult").innerHTML = r.ok
+      ? '<div class="notice ok">✓ Your email is verified. Thank you! Enter your email above and press Find reservation to see your booking.</div>'
+      : '<div class="notice bad">' + C.esc(r.error) + "</div>";
+  });
   // Real-time: updates the moment anyone books or cancels.
   C.watchBlocked(set => { blocked = set; loaded = true; refreshAvailability(); },
     () => { loaded = true; $("availMsg").className = "notice bad"; $("availMsg").textContent = "Could not load availability. Please check your connection."; });
