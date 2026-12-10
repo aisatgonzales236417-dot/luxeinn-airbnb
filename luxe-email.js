@@ -4,8 +4,10 @@ const EMAILJS = {
   publicKey: "nn4TUQXrLwNrMjg4Q"
 };
 
-const trackUrl = () => new URL("reserve.html#track", window.location.href).href;
-const reviewUrl = r => new URL("review.html?ref=" + encodeURIComponent(r.ref), window.location.href).href;
+let current = null;
+const codeOf = r => r.code || (r.token ? r.ref + "-" + r.token : r.ref);
+const trackUrl = () => new URL("reserve.html" + (current ? "?code=" + encodeURIComponent(codeOf(current)) : "") + "#track", window.location.href).href;
+const reviewUrl = r => new URL("review.html?code=" + encodeURIComponent(codeOf(r)), window.location.href).href;
 const t12 = t => {
   if (!/^\d{2}:\d{2}$/.test(t || "")) return "";
   const [h, m] = t.split(":").map(Number);
