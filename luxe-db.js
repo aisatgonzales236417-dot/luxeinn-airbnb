@@ -213,13 +213,16 @@ export async function verifyQr(text, now) {
   if (!isStaff()) return NOT_STAFF;
   now = now || C.todayStr();
   const bad = { ok: false, reason: "invalid", error: "Invalid, expired or unknown QR code. No reservation details shown." };
-  const q = C.parseQr(text);
+  // Accepts the full QR text (LUXEINN:LX-XXXXXX:token) OR just the reference code (LX-XXXXXX).
+  const raw = String(text || "").trim();
+  let q = C.parseQr(raw);
+  if (!q && /^LX-[A-Z0-9]{4,12}$/i.test(raw)) q = { ref: raw.toUpperCase(), token: null };
   if (!q) return bad;
   try {
     const s = await getDoc(doc(db, "reservations", q.ref));
     if (!s.exists()) return bad;
     const r = s.data();
-    if (r.token !== q.token || !["confirmed", "checked_in"].includes(r.status) || now > r.checkOut) return bad;
+    if ((q.token !== null && r.token !== q.token) || !["confirmed", "checked_in"].includes(r.status) || now > r.checkOut) return bad;
     return { ok: true, reservation: r };
   } catch (e) { return { ok: false, error: fbMessage(e) }; }
 }
