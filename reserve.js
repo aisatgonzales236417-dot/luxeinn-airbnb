@@ -142,7 +142,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   function card(r, heading) {
     return '<div class="res-card">' +
       "<h3>" + C.esc(heading) + "</h3>" +
-      '<p class="ref-code">' + C.esc(r.ref) + "</p>" +
+      '<p class="ref-code">' + C.esc(r.code || r.ref) + "</p>" +
       '<p><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></p>" +
       "<dl>" +
       "<dt>Name</dt><dd>" + C.esc(r.fullName) + "</dd>" +
@@ -179,7 +179,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
         "</ul><p><small>" + C.esc(C.config.paymentNote) + "</small></p>" +
         (r.proofUploaded
           ? '<div class="notice ok">✓ We received your proof of payment. Please wait for the staff to confirm.</div>'
-          : '<div class="proof-form" data-ref="' + C.esc(r.ref) + '" data-name="' + C.esc(r.fullName) + '" data-in="' + C.esc(r.checkIn) + '" data-out="' + C.esc(r.checkOut) + '">' +
+          : '<div class="proof-form" data-ref="' + C.esc(r.code || r.ref) + '" data-name="' + C.esc(r.fullName) + '" data-in="' + C.esc(r.checkIn) + '" data-out="' + C.esc(r.checkOut) + '">' +
             "<label><strong>Proof of payment</strong> (screenshot of your payment)</label>" +
             '<input type="file" accept="image/*" class="proof-file">' +
             '<p style="margin-top:8px"><button type="button" class="btn btn-xs proof-send">Send proof of payment</button></p>' +
@@ -279,7 +279,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     $("checkOut").min = today;
     $("stayType").value = "night";
     applyStayType();
-    $("tRef").value = out.reservation.ref;
+    $("tRef").value = out.reservation.code;
     $("tEmail").value = out.reservation.email;
     refreshAvailability();
     panel.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -300,6 +300,8 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
 
   applyStayType();
   refreshAvailability();
+  const qc = new URLSearchParams(location.search).get("code");
+  if (qc) $("tRef").value = qc.toUpperCase();
   // Real-time: updates the moment anyone books or cancels.
   C.watchBlocked(set => { blocked = set; loaded = true; refreshAvailability(); },
     () => { loaded = true; $("availMsg").className = "notice bad"; $("availMsg").textContent = "Could not load availability. Please check your connection."; });
