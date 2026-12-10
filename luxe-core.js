@@ -8,7 +8,19 @@ export const config = {
   checkInTime: "2:00 PM",   // shown to guests
   checkOutTime: "12:00 PM",
   pendingHours: 24,         // unconfirmed requests are auto-cancelled after this many hours
-  dailyRate: 2100,          // base rate per night (PHP)
+  dailyRate: 2100,
+  // ---- Payment ----
+  resortEmail: "luxeinvilla@gmail.com",   // dito ipapadala ang alert kapag may proof of payment
+  downpaymentPercent: 20,   // % of the total the guest pays first
+  paymentNote: "Pagkatapos magbayad, ipadala ang screenshot at ang reference code sa 0906 272 9071. Ico-confirm ng staff ang bayad.",
+  // PALITAN ang mga detalye sa ibaba ng totoong account ninyo. Lalabas ang mga ito sa guest kapag Confirmed na ang booking.
+  // "qr": ilagay ang pangalan ng larawan ng GCash/Maya QR (halimbawa "gcash-qr.png") na nasa repo; iwanang "" kung wala.
+  paymentMethods: [
+    { name: "GCash", account: "Account name: (ilagay) · Number: (ilagay)", qr: "" },
+    { name: "Maya", account: "Account name: (ilagay) · Number: (ilagay)", qr: "" },
+    { name: "Bank transfer", account: "Bank: (ilagay) · Account name: (ilagay) · Account no.: (ilagay)", qr: "" },
+    { name: "Cash", account: "Balance, bayad pagdating sa resort", qr: "" }
+  ],          // base rate per night (PHP)
   currency: "₱",
   // Staff sign in with this Firebase account; the "staff PIN" is its password.
   staffEmail: "staff@luxeinn.app",
@@ -29,6 +41,8 @@ export const TRANSITIONS = {
   checked_in: ["checked_out"],
   rejected: [], cancelled: [], checked_out: []
 };
+export const PAYMENT_LABEL = { unpaid: "Unpaid", dp_paid: "Downpayment received", paid: "Fully paid" };
+export const downpaymentFor = total => Math.round(Number(total) * config.downpaymentPercent / 100);
 export const RELEASES_DATES = ["rejected", "cancelled"]; // statuses that free the dates
 
 /* ---------- dates (YYYY-MM-DD strings) ---------- */
