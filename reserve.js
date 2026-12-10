@@ -24,7 +24,47 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
       wrap.querySelector(".err").textContent = msg;
     });
   }
-  const values = () => Object.fromEntries(fields.map(f => [f, $(f).value]));
+  const values = () => {
+    const v = Object.fromEntries(fields.map(f => [f, $(f).value]));
+    if (v.stayType === "day") { v.arrivalTime = $("dayTime").value; v.dayHours = $("dayHours").value; }
+    return v;
+  };
+
+  // Day use: 8 hanggang 12 oras
+  (function fillDayHours() {
+    let html = "";
+    for (let h = C.config.dayHours.min; h <= C.config.dayHours.max; h++) html += '<option value="' + h + '">' + h + " hours</option>";
+    $("dayHours").innerHTML = html;
+  })();
+
+  // Day use start times: 8:00 AM pataas, bawat 30 minuto, at dapat matapos bago mag 11:00 PM
+  function fillDayTimes() {
+    const sel = $("dayTime"), keep = sel.value;
+    const hours = Number($("dayHours").value) || C.config.dayHours.min;
+    const lastStart = C.timeToMin(C.config.dayWindow.close) - hours * 60;
+    let html = '<option value="">Pumili ng oras ng simula…</option>';
+    for (let m = C.timeToMin(C.config.dayWindow.open); m <= lastStart; m += 30) {
+      const t = C.minToTime(m);
+      html += '<option value="' + t + '">' + C.fmtTime(t) + "</option>";
+    }
+    sel.innerHTML = html;
+    if (keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
+  }
+
+  // Live paalala sa ilalim ng form: oras ng simula at tapos
+  function updateTimesNote() {
+    const v = values(), note = $("timesNote");
+    if (v.stayType === "day") {
+      note.textContent = v.arrivalTime
+        ? "Day use: " + C.fmtTime(v.arrivalTime) + " – " + C.fmtTime(C.endTimeFor("day", v.arrivalTime, v.dayHours)) + " (" + v.dayHours + " hours)"
+        : "Day use: " + C.config.dayHours.min + "–" + C.config.dayHours.max + " oras. Pumili ng oras ng simula (8:00 AM – 11:00 PM).";
+      return;
+    }
+    const start = v.arrivalTime || C.config.defaultCheckIn;
+    note.textContent = "Per night: " + C.config.nightHours + " oras kada gabi. Check-in " + C.fmtTime(start) +
+      (v.checkIn ? " (" + v.checkIn + ")" : "") + " → Check-out " + C.fmtTime(C.endTimeFor("night", start)) +
+      (v.checkOut ? " (" + v.checkOut + ")" : "") + ".";
+  }
 
   // Day use = 1 day only: check-out is automatic (check-in + 1) and locked.
   function applyStayType() {
@@ -35,10 +75,16 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     $("checkOut").disabled = false;      // laging enabled sa Per night
     $("checkOut").readOnly = false;
     wrap.style.display = day ? "none" : ""; // itago ang check-out field kapag Day use
+    $("checkInLabel").textContent = day ? "Date" : "Check-in date";
+    $("arrivalTime").style.display = day ? "none" : "";
+    $("dayTime").style.display = day ? "" : "none";
+    $("dayHours").style.display = day ? "" : "none";
+    $("arrivalLabel").innerHTML = day
+      ? "Hours and start time (8:00 AM – 11:00 PM)"
+      : "Check-in time <small>(optional, default 2:00 PM)</small>";
+    if (day) fillDayTimes();
     if (day) $("checkOut").value = $("checkIn").value ? C.addDays($("checkIn").value, 1) : "";
-    $("timesNote").textContent = day
-      ? "Day use: para sa napili mong check-in date lang. Awtomatiko ang check-out."
-      : "Check-in from " + C.config.checkInTime + " · Check-out by " + C.config.checkOutTime + ".";
+    updateTimesNote();
   }
 
   /* ----- live availability ----- */
@@ -89,6 +135,8 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     refreshAvailability();
   }));
   $("guests").addEventListener("input", refreshAvailability);
+  $("dayHours").addEventListener("change", () => { fillDayTimes(); updateTimesNote(); });
+  ["dayTime", "arrivalTime", "checkOut"].forEach(id => $(id).addEventListener("change", updateTimesNote));
 
   /* ----- rendering a reservation ----- */
   function card(r, heading) {
@@ -102,7 +150,10 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
       "<dt>Check-in</dt><dd>" + C.esc(r.checkIn) + "</dd>" +
       "<dt>Check-out</dt><dd>" + C.esc(r.checkOut) + "</dd>" +
       "<dt>Guests</dt><dd>" + r.guests + "</dd>" +
-      (r.arrivalTime ? "<dt>Arrival</dt><dd>" + C.esc(r.arrivalTime) + "</dd>" : "") +
+      (r.stayType === "day" && r.endTime
+        ? "<dt>Time</dt><dd>" + C.esc(C.fmtTime(r.arrivalTime)) + " – " + C.esc(C.fmtTime(r.endTime)) + " (" + r.durationHours + " hrs)</dd>"
+        : (r.arrivalTime ? "<dt>Check-in time</dt><dd>" + C.esc(C.fmtTime(r.arrivalTime)) + "</dd>" : "") +
+          (r.endTime ? "<dt>Check-out time</dt><dd>" + C.esc(C.fmtTime(r.endTime)) + "</dd>" : "")) +
       "<dt>Total</dt><dd>" + C.fmtMoney(r.total) + " (" + (r.stayType
         ? C.esc(C.priceText({ stayType: r.stayType, nights: r.nights, base: r.baseRate, extraPax: r.extraPax || 0 }))
         : r.nights + " night" + (r.nights > 1 ? "s" : "")) + ")</dd>" +
