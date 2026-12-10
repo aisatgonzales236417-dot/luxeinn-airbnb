@@ -5,6 +5,12 @@ const EMAILJS = {
 };
 
 const trackUrl = () => new URL("reserve.html#track", window.location.href).href;
+const reviewUrl = r => new URL("review.html?ref=" + encodeURIComponent(r.ref), window.location.href).href;
+const t12 = t => {
+  if (!/^\d{2}:\d{2}$/.test(t || "")) return "";
+  const [h, m] = t.split(":").map(Number);
+  return ((h % 12) || 12) + ":" + String(m).padStart(2, "0") + " " + (h < 12 ? "AM" : "PM");
+};
 
 const MESSAGES = {
   pending: () => "We received your reservation request. Please wait for the resort to confirm it. We'll email you again once it is approved.",
@@ -16,12 +22,29 @@ const MESSAGES = {
     Number(r.total - (r.downpayment != null ? r.downpayment : Math.round(r.total * cfg.downpaymentPercent / 100))).toLocaleString("en-PH") +
     " will be paid on arrival. See you on " + r.checkIn + "!",
   paid: (cfg, r) => "We received your full payment. Thank you! Your stay is fully paid. See you on " + r.checkIn + "!",
+  proof_rejected: (cfg, r) => "We could not accept the proof of payment you uploaded" +
+    (r.proofRejectReason ? " (" + r.proofRejectReason + ")" : "") +
+    ". Please open your reservation page and upload a clear screenshot again: " + trackUrl() +
+    " (enter your reference code and this email address).",
+  reminder: (cfg, r) => "Friendly reminder: your stay at LuxeInn Staycation starts on " + r.checkIn +
+    " at " + (t12(r.arrivalTime) || cfg.checkInTime) + ". Check-out is " +
+    (r.stayType === "day" ? "on the same day" : "on " + r.checkOut) + " by " + (t12(r.endTime) || cfg.checkOutTime) +
+    ". Please show the QR code on your reservation page at check-in: " + trackUrl() +
+    " (enter your reference code and this email address). Location: SMDC Hope Residences, San Agustin, Trece Martires, Cavite. Questions? Call 0906 272 9071.",
   rejected: () => "Sorry, we could not approve this reservation. You are welcome to submit a new request for other dates.",
-  cancelled: () => "This reservation was cancelled. If this is a mistake, please contact us at 0906 272 9071."
+  cancelled: () => "This reservation was cancelled. If this is a mistake, please contact us at 0906 272 9071.",
+  checked_out: (cfg, r) => "Thank you for staying with us! We hope you enjoyed LuxeInn Staycation. We'd love to hear about your stay. Please leave a review: " + reviewUrl(r)
+};
+
+const LABEL = {
+  pending: "Pending", confirmed: "Confirmed", rejected: "Rejected", cancelled: "Cancelled",
+  dp_paid: "Downpayment received", paid: "Fully paid",
+  proof_rejected: "Proof of payment not accepted", reminder: "Reminder: your stay is coming up",
+  checked_out: "Completed"
 };
 
 // r: a reservation ({ref, fullName, email, checkIn, checkOut, status}); cfg: luxe-core config
-// kind: optional, e.g. "dp_paid" / "paid" (defaults to the reservation status)
+// kind: optional, e.g. "dp_paid" / "paid" / "reminder" / "proof_rejected" (defaults to the reservation status)
 export async function sendStatusEmail(r, cfg, kind) {
   kind = kind || r.status;
   const make = MESSAGES[kind];
@@ -40,8 +63,6 @@ export function notifyProof(r, cfg) {
     message: r.fullName + " uploaded a proof of payment for " + r.ref + ". Open the staff page to review it and mark the payment."
   });
 }
-
-const LABEL = { pending: "Pending", confirmed: "Confirmed", rejected: "Rejected", cancelled: "Cancelled", dp_paid: "Downpayment received", paid: "Fully paid" };
 
 async function send(params) {
   try {
