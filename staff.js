@@ -1,9 +1,10 @@
 /* Staff page: access gate, reservation management, QR verification, check-in */
 import * as Core from "./luxe-core.js";
 import * as DB from "./luxe-db.js";
+import { sendStatusEmail } from "./luxe-email.js";
 (function () {
   const C = Object.assign({}, Core, DB);
-  let staffOn = false;   // kept in sync with Firebase Auth
+  let staffOn = false, cache = null, unsub = null;   // kept in sync with Firebase Auth
   const $ = id => document.getElementById(id);
   let scanStream = null, scanTimer = null;
 
@@ -14,9 +15,11 @@ import * as DB from "./luxe-db.js";
 
   /* ---------- access control ---------- */
   function showGate() {
+    if (unsub) { unsub(); unsub = null; }
+    cache = null;
     stopScan();
     $("app").classList.add("hidden");
-    $("app").querySelectorAll("#listBody, #stats, #verifyResult").forEach(el => { el.innerHTML = ""; }); // leave nothing behind
+    $("app").querySelectorAll("#listBody, #stats, #todayPanel, #verifyResult").forEach(el => { el.innerHTML = ""; }); // leave nothing behind
     $("signOutLink").classList.add("hidden");
     $("gate").classList.remove("hidden");
     $("pin").value = "";
@@ -26,7 +29,15 @@ import * as DB from "./luxe-db.js";
     $("app").classList.remove("hidden");
     $("signOutLink").classList.remove("hidden");
     $("verifyResult").innerHTML = '<p class="empty">Verification result will appear here.</p>';
-    renderList();
+    if (unsub) unsub();
+    // Real-time: new reservations appear here by themselves.
+    unsub = C.watchAll(async list => {
+      cache = list;
+      renderList();
+      const n = await C.expireStale(list);          // auto-cancel unconfirmed requests older than 24h
+      if (n) note($("listMsg"), "info", n + " unconfirmed request(s) older than " + C.config.pendingHours + " hours were cancelled automatically.");
+      if (n) $("listMsg").classList.remove("hidden");
+    }, () => { note($("listMsg"), "bad", "Could not load reservations. Check your connection and the Firestore rules."); $("listMsg").classList.remove("hidden"); });
   }
   // Every action re-checks authorization (e.g. session expired in another tab).
   function guard() {
@@ -55,11 +66,16 @@ import * as DB from "./luxe-db.js";
   }));
 
   /* ---------- reservations list ---------- */
-  async function renderList() {
-    $("listMsg").classList.add("hidden");
-    let all;
-    try { all = await C.listAll(); } catch (e) { all = null; note($("listMsg"), "bad", "Could not load reservations. Check your connection and the Firestore rules."); $("listMsg").classList.remove("hidden"); return; }
-    if (!all) { guard(); return; }
+  function renderList() {
+    const all = cache;
+    if (!all) return;
+    const today = C.todayStr();
+    const arrivals = all.filter(r => r.status === "confirmed" && r.checkIn === today);
+    const inHouse = all.filter(r => r.status === "checked_in");
+    const leaving = all.filter(r => r.status === "checked_in" && r.checkOut <= today);
+    const line = r => C.esc(r.fullName) + " (" + C.esc(r.ref) + (r.arrivalTime ? ", arrives " + C.esc(r.arrivalTime) : "") + ")";
+    const part = (title, arr) => "<p><strong>" + title + " (" + arr.length + "):</strong> " + (arr.map(line).join("; ") || "—") + "</p>";
+    $("todayPanel").innerHTML = "<h2>Today · " + C.esc(today) + "</h2>" + part("Arriving today", arrivals) + part("Currently staying", inHouse) + part("Due to check out", leaving);
     const count = s => all.filter(r => r.status === s).length;
     $("stats").innerHTML = [
       ["Total", all.length], ["Pending", count("pending")], ["Confirmed", count("confirmed")],
@@ -83,7 +99,7 @@ import * as DB from "./luxe-db.js";
         if (["pending", "confirmed"].includes(r.status)) acts.push(btn(r.ref, "cancelled", "Cancel", "btn-ghost"));
         return "<tr><td><strong>" + C.esc(r.ref) + "</strong></td>" +
           "<td>" + C.esc(r.fullName) + "<br><small>" + C.esc(r.email) + "<br>" + C.esc(r.phone) + "</small></td>" +
-          "<td>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "<br><small>" + r.nights + " night(s) · " + C.fmtMoney(r.total) + "</small></td>" +
+          "<td>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "<br><small>" + (r.arrivalTime ? "Arrival " + C.esc(r.arrivalTime) + " · " : "") + r.nights + " night(s) · " + C.fmtMoney(r.total) + "</small></td>" +
           "<td>" + r.guests + "</td>" +
           '<td><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></td>" +
           "<td>" + (acts.join("") || "—") + "</td></tr>";
@@ -108,6 +124,13 @@ import * as DB from "./luxe-db.js";
     const msg = $("listMsg");
     msg.classList.remove("hidden");
     note(msg, r.ok ? "ok" : "bad", r.ok ? "Saved: " + r.reservation.ref + " is now " + C.STATUS_LABEL[r.reservation.status] + "." : r.error);
+    if (r.ok && b.dataset.status) {
+      // email the guest about the decision (approve / reject / cancel)
+      sendStatusEmail(r.reservation, C.config).then(sent => {
+        if (["confirmed", "rejected", "cancelled"].includes(r.reservation.status))
+          msg.textContent += sent ? " Email sent to the guest." : " (Email could not be sent.)";
+      });
+    }
     renderList();
   });
 
