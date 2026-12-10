@@ -15,7 +15,7 @@ import {
   EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  collection, doc, getDoc, getDocs, runTransaction, onSnapshot
+  collection, doc, getDoc, getDocs, runTransaction, onSnapshot, updateDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import * as C from "./luxe-core.js";
 
@@ -53,6 +53,7 @@ export async function isAvailable(checkIn, checkOut) {
 export function publicView(r) {
   const v = Object.assign({}, r);
   delete v.token; delete v.history; delete v.createdAt;
+  v.proofUploaded = !!r.proofImage; delete v.proofImage;
   if (r.status === "confirmed" || r.status === "checked_in") v.qr = C.qrPayload(r);
   return v;
 }
@@ -75,6 +76,8 @@ export async function createReservation(input) {
     checkIn: input.checkIn, checkOut: input.checkOut,
     guests: Number(input.guests), arrivalTime: String(input.arrivalTime || ""), nights: nights.length,
     total: nights.length * C.config.dailyRate,
+    downpayment: C.downpaymentFor(nights.length * C.config.dailyRate),
+    paymentStatus: "unpaid",
     status: "pending", createdAt: now, checkedInAt: null,
     history: [{ status: "pending", at: now, by: "customer" }]
   };
@@ -233,4 +236,36 @@ export async function recordCheckIn(ref, now) {
     });
     return out;
   } catch (e) { return { ok: false, error: fbMessage(e) }; }
+}
+
+// Staff marks payment: "unpaid" | "dp_paid" | "paid"
+export async function setPayment(ref, state) {
+  if (!isStaff()) return NOT_STAFF;
+  if (!["unpaid", "dp_paid", "paid"].includes(state)) return { ok: false, error: "Invalid payment status." };
+  try {
+    let out;
+    await runTransaction(db, async tx => {
+      const rr = doc(db, "reservations", ref);
+      const s = await tx.get(rr);
+      if (!s.exists()) { out = { ok: false, error: "Reservation not found." }; return; }
+      const r = s.data();
+      r.paymentStatus = state;
+      r.history = (r.history || []).concat([{ status: r.status, payment: state, at: new Date().toISOString(), by: "staff" }]);
+      tx.set(rr, r);
+      out = { ok: true, reservation: r };
+    });
+    return out;
+  } catch (e) { return { ok: false, error: fbMessage(e) }; }
+}
+
+// Guest uploads a (compressed) screenshot of the payment. Stored on the reservation itself.
+export async function submitProof(ref, dataUrl) {
+  if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return { ok: false, error: "Please choose an image." };
+  if (dataUrl.length > 700000) return { ok: false, error: "The image is too large. Please try a smaller screenshot." };
+  try {
+    await updateDoc(doc(db, "reservations", ref), { proofImage: dataUrl, proofAt: new Date().toISOString() });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: fbMessage(e) };
+  }
 }
