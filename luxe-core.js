@@ -3,12 +3,21 @@
    Saving/loading is done in luxe-db.js (Firebase Firestore).
    ========================================================= */
 export const config = {
-  maxGuests: 10,
+  maxGuests: 6,
   maxNights: 30,
   checkInTime: "2:00 PM",   // shown to guests
   checkOutTime: "12:00 PM",
   pendingHours: 24,         // unconfirmed requests are auto-cancelled after this many hours
-  dailyRate: 2100,
+  dailyRate: 2200,
+  // ---- Rates (PHP) ----
+  // two   = rate for 1-2 pax
+  // group = rate for 3-4 pax
+  rates: {
+    night: { label: "Per night", two: 2200, group: 2900 },
+    day:   { label: "Day use",   two: 2100, group: 2900 }
+  },
+  extraGuestFee: 500,       // dagdag kada tao kapag lumampas sa 4 pax
+  groupMaxGuests: 4,
   // ---- Payment ----
   resortEmail: "luxeinvilla@gmail.com",   // dito ipapadala ang alert kapag may proof of payment
   downpaymentPercent: 20,   // % of the total the guest pays first
@@ -20,7 +29,7 @@ export const config = {
     { name: "Maya", account: "Account name: (ilagay) · Number: (ilagay)", qr: "" },
     { name: "Bank transfer", account: "Bank: (ilagay) · Account name: (ilagay) · Account no.: (ilagay)", qr: "" },
     { name: "Cash", account: "Balance, bayad pagdating sa resort", qr: "" }
-  ],          // base rate per night (PHP)
+  ],
   currency: "₱",
   // Staff sign in with this Firebase account; the "staff PIN" is its password.
   staffEmail: "staff@luxeinn.app",
@@ -70,6 +79,31 @@ export function nightList(checkIn, checkOut) {
   return out;
 }
 
+/* ---------- pricing ---------- */
+// stayType: "night" | "day"
+// 1-2 pax = rates.two, 3-4 pax = rates.group, 5+ pax = group rate + extraGuestFee per extra person.
+// Per night: total = (base + extra) x nights. Day use: always 1 day.
+export function priceFor(stayType, guests, checkIn, checkOut) {
+  const type = stayType === "day" ? "day" : "night";
+  const g = Math.max(1, Number(guests) || 1);
+  const rate = config.rates[type];
+  const base = g <= 2 ? rate.two : rate.group;
+  const extraPax = Math.max(0, g - config.groupMaxGuests);
+  const extra = extraPax * config.extraGuestFee;
+  let nights = 1;
+  if (type === "night" && isDateStr(checkIn) && isDateStr(checkOut) && checkOut > checkIn)
+    nights = nightsBetween(checkIn, checkOut);
+  const perStay = base + extra;
+  return { stayType: type, guests: g, nights, base, extraPax, extra, perStay, total: perStay * nights };
+}
+export function priceText(p) {
+  const unit = fmtMoney(p.base) + (p.extraPax
+    ? " + " + p.extraPax + " extra guest" + (p.extraPax > 1 ? "s" : "") + " × " + fmtMoney(config.extraGuestFee) : "");
+  return p.stayType === "day"
+    ? "Day use: " + unit
+    : p.nights + " night" + (p.nights > 1 ? "s" : "") + " × (" + unit + ")";
+}
+
 /* ---------- validation ---------- */
 export function validate(input, now) {
   now = now || todayStr();
@@ -105,6 +139,8 @@ export function validate(input, now) {
   else if (guests > config.maxGuests) e.guests = "Maximum of " + config.maxGuests + " guests.";
 
   if (arrival && !/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival)) e.arrivalTime = "Enter a valid arrival time.";
+
+  if (!config.rates[input.stayType || "night"]) e.stayType = "Choose per night or day use.";
 
   return { ok: Object.keys(e).length === 0, errors: e };
 }
