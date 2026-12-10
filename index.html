@@ -41,7 +41,7 @@
             <a href="#about">About</a>
             <a href="#rates">Rates</a>
             <a href="#availability">Availability</a>
-            <a href="#reviews">Reviews</a>
+            <a href="#reviews" id="navReviews" style="display:none">Reviews</a>
             <a href="#faq">FAQ</a>
             <a href="#contact">Contact</a>
           </div>
@@ -60,7 +60,7 @@
       <p class="hero-sub">Whether you’re planning a family trip, a romantic escape, or a weekend with friends, this is the perfect place to unwind.</p>
       <a href="reserve.html" class="btn">Book Your Stay Now</a>
       <div class="hero-stats">
-        <div><strong>6</strong><span>Guests included</span></div>
+        <div><strong>6</strong><span>Maximum guests</span></div>
         <div><strong>2</strong><span>Swimming pools</span></div>
         <div><strong>1</strong><span>Air-conditioned room</span></div>
       </div>
@@ -146,8 +146,8 @@
         <p>Paid separately on arrival and not included in the base rate.</p>
       </div>
       <ul class="fee-list">
-        <li><strong>Extra guests:</strong> ₱500 per person (adults and kids) beyond the guest count in your rate.</li>
-        <li><strong>Initial payment:</strong> choose half payment or full payment online. Cancellation and refund terms are shown at booking. <em>(Sample text — replace with your own policy.)</em></li>
+        <li><strong>Extra guests:</strong> ₱500 per person (adults and kids) beyond 4 guests. Maximum of 6 guests.</li>
+        <li><strong>Downpayment:</strong> pay 20% of the total once your reservation is confirmed. The balance is paid on arrival or online. Cancellation and refund terms are shown at booking. <em>(Sample text — replace with your own policy.)</em></li>
       </ul>
     </div>
   </section>
@@ -164,23 +164,21 @@
         <article class="card best">
           <h3>Overnight stay</h3>
           <div class="rate-price">₱2,200</div>
-          <p class="rate-pax">2 guests</p>
-          <p>Air-conditioned room with a private bathroom, both pools and hot spring water.</p>
+          <p class="rate-pax">1 to 2 guests</p>
+          <div class="rate-price">₱2,900</div>
+          <p class="rate-pax">3 to 4 guests</p>
+          <p>22 hours per night, with an air-conditioned room, both pools and hot spring water.</p>
         </article>
         <article class="card">
           <h3>Day use</h3>
           <div class="rate-price">₱2,100</div>
-          <p class="rate-pax">2 guests</p>
-          <p>Full access to the amenities for the day, no overnight stay.</p>
-        </article>
-        <article class="card">
-          <h3>Day use</h3>
+          <p class="rate-pax">1 to 2 guests</p>
           <div class="rate-price">₱2,900</div>
           <p class="rate-pax">3 to 4 guests</p>
-          <p>Ideal for a small family or group of friends.</p>
+          <p>Stay 8 to 12 hours, any time between 8:00 AM and 11:00 PM.</p>
         </article>
       </div>
-      <p class="rate-note"><strong>Extra guests:</strong> ₱500 per person. The amount is added to your total when you book.</p>
+      <p class="rate-note"><strong>Extra guests:</strong> ₱500 per person beyond 4 guests, up to 6 guests in total. The amount is added to your total when you book.</p>
       <p class="center"><a href="reserve.html" class="btn">Book a date</a></p>
     </div>
   </section>
@@ -213,27 +211,17 @@
     </div>
   </section>
 
-  <!-- REVIEWS
-       Commented out on purpose so an empty section does not show on the live site.
-       When you have real reviews (with the guest's permission), fill them in, then delete the
-       opening comment marker and the closing comment marker around the section below.
-
-  <section class="section alt" id="reviews">
+  <!-- REVIEWS (stays hidden until the first review is published from the staff page) -->
+  <section class="section alt" id="reviews" hidden>
     <div class="container">
       <div class="section-head">
         <p class="eyebrow dark">Guest reviews</p>
         <h2>What our guests say</h2>
+        <p>Real reviews from guests who stayed with us.</p>
       </div>
-      <div class="review-grid">
-        <figure class="review">
-          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
-          <p>GUEST REVIEW HERE</p>
-          <footer>Guest name <span>Month and year of stay</span></footer>
-        </figure>
-      </div>
+      <div class="review-grid" id="reviewGrid"></div>
     </div>
   </section>
-  -->
 
   <!-- FAQ -->
   <section class="section" id="faq">
@@ -249,15 +237,15 @@
         </details>
         <details>
           <summary>How much is the rate?</summary>
-          <p>An overnight stay for 2 guests is ₱2,200. Day use is ₱2,100 for 2 guests and ₱2,900 for 3 to 4 guests. Each extra guest is ₱500. See the <a href="#rates">Rates</a> section for details.</p>
+          <p>Overnight stays are ₱2,200 for 1 to 2 guests and ₱2,900 for 3 to 4 guests. Day use is ₱2,100 for 1 to 2 guests and ₱2,900 for 3 to 4 guests. Each guest beyond 4 is ₱500, up to 6 guests. See the <a href="#rates">Rates</a> section for details.</p>
         </details>
         <details>
           <summary>What are the check-in and check-out times?</summary>
-          <p>You pick your check-in date and time. Check-out is automatically 22 hours later (for example, 8:00 AM check-in → 6:00 AM check-out). <em>(Sample policy.)</em></p>
+          <p>An overnight stay is 22 hours per night. Check-in is 2:00 PM unless you choose another arrival time, and check-out is 22 hours after check-in (2:00 PM check-in → 12:00 PM check-out). Day use lasts 8 to 12 hours, between 8:00 AM and 11:00 PM.</p>
         </details>
         <details>
           <summary>How do I pay?</summary>
-          <p>After booking, pay online by half payment (50%) or full payment. A remaining balance can be paid later online or at the resort. <em>(Sample policy.)</em></p>
+          <p>Once the resort confirms your reservation, the payment details appear on your reservation page. Pay a 20% downpayment, then upload a screenshot of your payment. You can pay the balance on arrival or online.</p>
         </details>
         <details>
           <summary>Can I cancel or reschedule?</summary>
@@ -322,6 +310,7 @@
           <li><a href="#gallery">Gallery</a></li>
           <li><a href="#amenities">Amenities</a></li>
           <li><a href="#contact">Contact</a></li>
+          <li><a href="review.html">Leave a review</a></li>
           <li><a href="staff.html">Staff</a></li>
         </ul>
       </div>
@@ -362,6 +351,7 @@
   </a>
 
   <script src="script.js"></script>
+  <script type="module" src="public-reviews.js"></script>
 
   <script type="module">
     // Load reserved dates from the shared database so the calendar matches real bookings.
