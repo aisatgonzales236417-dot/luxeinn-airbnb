@@ -29,10 +29,15 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   // Day use = 1 day only: check-out is automatic (check-in + 1) and locked.
   function applyStayType() {
     const day = $("stayType").value === "day";
-    $("checkOut").disabled = day;
+    document.querySelectorAll(".stay-opt").forEach(b =>
+      b.classList.toggle("active", b.dataset.type === $("stayType").value));
+    const wrap = form.querySelector('[data-field="checkOut"]');
+    $("checkOut").disabled = false;      // laging enabled sa Per night
+    $("checkOut").readOnly = false;
+    wrap.style.display = day ? "none" : ""; // itago ang check-out field kapag Day use
     if (day) $("checkOut").value = $("checkIn").value ? C.addDays($("checkIn").value, 1) : "";
     $("timesNote").textContent = day
-      ? "Day use: para sa napili mong check-in date lang."
+      ? "Day use: para sa napili mong check-in date lang. Awtomatiko ang check-out."
       : "Check-in from " + C.config.checkInTime + " · Check-out by " + C.config.checkOutTime + ".";
   }
 
@@ -78,7 +83,11 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     refreshAvailability();
   });
   $("checkOut").addEventListener("change", refreshAvailability);
-  $("stayType").addEventListener("change", () => { applyStayType(); refreshAvailability(); });
+  document.querySelectorAll(".stay-opt").forEach(b => b.addEventListener("click", () => {
+    $("stayType").value = b.dataset.type;
+    applyStayType();
+    refreshAvailability();
+  }));
   $("guests").addEventListener("input", refreshAvailability);
 
   /* ----- rendering a reservation ----- */
@@ -217,6 +226,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     $("guests").value = 2;
     $("arrivalTime").value = "";
     $("checkOut").min = today;
+    $("stayType").value = "night";
     applyStayType();
     $("tRef").value = out.reservation.ref;
     $("tEmail").value = out.reservation.email;
