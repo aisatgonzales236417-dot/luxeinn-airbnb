@@ -33,7 +33,9 @@
           <button class="dropdown-btn" type="button">More ▾</button>
           <div class="dropdown-menu">
             <a href="#about">About</a>
+            <a href="#rates">Rates</a>
             <a href="#availability">Availability</a>
+            <a href="#reviews">Reviews</a>
             <a href="#faq">FAQ</a>
             <a href="#contact">Contact</a>
           </div>
@@ -54,7 +56,7 @@
       <div class="hero-stats">
         <div><strong>6</strong><span>Guests included</span></div>
         <div><strong>2</strong><span>Swimming pools</span></div>
-        <div><strong>1</strong><span>A/C rooms</span></div>
+        <div><strong>1</strong><span>Air-conditioned room</span></div>
       </div>
     </div>
   </section>
@@ -65,7 +67,7 @@
       <div>
         <p class="eyebrow dark">About us</p>
         <h2>Your relaxing escape awaits at LuxeInn Staycation. 🤍</h2>
-        <p class="lead">Reserve now for an every moment are made together memorable.</p>
+        <p class="lead">Reserve now and make every moment memorable.</p>
         <p>LuxeInn is a premium condo staycation with stunning views, elegant interiors, and cozy amenities.</p>
         <ul class="check-list">
           <li><strong>Two swimming pools</strong> — an adult pool with a slide and a shallow kiddie pool.</li>
@@ -138,9 +140,42 @@
         <p>Paid separately on arrival and not included in the base rate.</p>
       </div>
       <ul class="fee-list">
-        <li><strong>Excess guests:</strong> an additional fee per person beyond the agreed headcount (adults and kids).</li>
+        <li><strong>Extra guests:</strong> ₱500 per person (adults and kids) beyond the guest count in your rate.</li>
         <li><strong>Initial payment:</strong> choose half payment or full payment online. Cancellation and refund terms are shown at booking. <em>(Sample text — replace with your own policy.)</em></li>
       </ul>
+    </div>
+  </section>
+
+  <!-- RATES -->
+  <section class="section" id="rates">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow dark">Rates</p>
+        <h2>Simple, all-in rates</h2>
+        <p>One group per schedule. Pools, kitchen, videoke, Wi-Fi and parking are all included.</p>
+      </div>
+      <div class="card-grid rate-grid">
+        <article class="card best">
+          <h3>Overnight stay</h3>
+          <div class="rate-price">₱2,200</div>
+          <p class="rate-pax">2 guests</p>
+          <p>Air-conditioned room with a private bathroom, both pools and hot spring water.</p>
+        </article>
+        <article class="card">
+          <h3>Day use</h3>
+          <div class="rate-price">₱2,100</div>
+          <p class="rate-pax">2 guests</p>
+          <p>Full access to the amenities for the day, no overnight stay.</p>
+        </article>
+        <article class="card">
+          <h3>Day use</h3>
+          <div class="rate-price">₱2,900</div>
+          <p class="rate-pax">3 to 4 guests</p>
+          <p>Ideal for a small family or group of friends.</p>
+        </article>
+      </div>
+      <p class="rate-note"><strong>Extra guests:</strong> ₱500 per person. The amount is added to your total when you book.</p>
+      <p class="center"><a href="reserve.html" class="btn">Book a date</a></p>
     </div>
   </section>
 
@@ -172,6 +207,28 @@
     </div>
   </section>
 
+  <!-- REVIEWS
+       Commented out on purpose so an empty section does not show on the live site.
+       When you have real reviews (with the guest's permission), fill them in, then delete the
+       opening comment marker and the closing comment marker around the section below.
+
+  <section class="section alt" id="reviews">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow dark">Guest reviews</p>
+        <h2>What our guests say</h2>
+      </div>
+      <div class="review-grid">
+        <figure class="review">
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <p>GUEST REVIEW HERE</p>
+          <footer>Guest name <span>Month and year of stay</span></footer>
+        </figure>
+      </div>
+    </div>
+  </section>
+  -->
+
   <!-- FAQ -->
   <section class="section" id="faq">
     <div class="container narrow">
@@ -186,7 +243,7 @@
         </details>
         <details>
           <summary>How much is the rate?</summary>
-          <p>See the booking page for the daily rate, the included guest count and the fee per extra guest.</p>
+          <p>An overnight stay for 2 guests is ₱2,200. Day use is ₱2,100 for 2 guests and ₱2,900 for 3 to 4 guests. Each extra guest is ₱500. See the <a href="#rates">Rates</a> section for details.</p>
         </details>
         <details>
           <summary>What are the check-in and check-out times?</summary>
@@ -290,6 +347,13 @@
     <button class="lb-nav lb-next" id="lbNext" aria-label="Next photo">❯</button>
     <p class="lb-caption" id="lbCaption"></p>
   </div>
+
+  <!-- MESSENGER BUTTON
+       Replace the href with https://m.me/YOUR-FACEBOOK-PAGE-USERNAME to open the chat directly. -->
+  <a class="chat-fab" href="https://www.facebook.com/share/1DiLn7Qk7r/" target="_blank" rel="noopener" aria-label="Message LuxeInn on Messenger">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.145 2 11.26c0 2.91 1.45 5.5 3.72 7.2V22l3.4-1.87c.9.25 1.86.39 2.88.39 5.52 0 10-4.145 10-9.26S17.52 2 12 2zm1.1 12.45-2.55-2.72-4.98 2.72 5.48-5.82 2.61 2.72 4.92-2.72-5.48 5.82z"/></svg>
+    <span>Message us</span>
+  </a>
 
   <script src="script.js"></script>
 
