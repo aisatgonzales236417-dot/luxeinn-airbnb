@@ -5,6 +5,9 @@
 export const config = {
   maxGuests: 10,
   maxNights: 30,
+  checkInTime: "2:00 PM",   // shown to guests
+  checkOutTime: "12:00 PM",
+  pendingHours: 24,         // unconfirmed requests are auto-cancelled after this many hours
   dailyRate: 2100,          // base rate per night (PHP)
   currency: "₱",
   // Staff sign in with this Firebase account; the "staff PIN" is its password.
@@ -61,6 +64,7 @@ export function validate(input, now) {
   const email = String(input.email || "").trim();
   const phone = String(input.phone || "").trim();
   const guests = Number(input.guests);
+  const arrival = String(input.arrivalTime || "");
 
   if (name.length < 2) e.fullName = "Please enter your full name.";
   else if (name.length > 80) e.fullName = "Name is too long (80 characters max).";
@@ -85,6 +89,8 @@ export function validate(input, now) {
 
   if (!Number.isInteger(guests) || guests < 1) e.guests = "Enter the number of guests (at least 1).";
   else if (guests > config.maxGuests) e.guests = "Maximum of " + config.maxGuests + " guests.";
+
+  if (arrival && !/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival)) e.arrivalTime = "Enter a valid arrival time.";
 
   return { ok: Object.keys(e).length === 0, errors: e };
 }
