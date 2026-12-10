@@ -1,10 +1,18 @@
 /* Shows published guest reviews on index.html.
    The whole Reviews section (and its menu link) stays hidden until at least one review is published. */
 import { listApproved } from "./luxe-review.js";
+
+// 2026-12-11T05:27:14.000Z  ->  2026/12/11  (sa oras ng bisita)
+function fmtDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const pad = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate());
+}
+
 (async () => {
   try {
     const list = await listApproved(9);
-    console.log("Published reviews found:", list.length);
     const grid = document.getElementById("reviewGrid");
     const section = document.getElementById("reviews");
     if (!list.length || !grid || !section) return;
@@ -25,7 +33,7 @@ import { listApproved } from "./luxe-review.js";
       const foot = document.createElement("footer");
       foot.textContent = r.name;
       const span = document.createElement("span");
-      span.textContent = String(r.createdAt || "").slice(0, 7);
+      span.textContent = fmtDate(r.createdAt);
       if (span.textContent) foot.append(span);
 
       fig.append(st, p, foot);
