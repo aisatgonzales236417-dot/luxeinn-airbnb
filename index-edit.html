@@ -1,0 +1,112 @@
+<!--
+EDITS FOR index.html
+FIND = the line already in your file. REPLACE WITH = what it should become. ADD = a new block.
+Everything uses your own classes (section, section-head, card-grid, card, btn), so it matches your design.
+Also append styles-additions.css to the end of styles.css.
+-->
+
+
+<!-- ============ A. HERO STAT ============ -->
+<!-- FIND: -->
+<div><strong>1</strong><span>A/C rooms</span></div>
+<!-- REPLACE WITH: -->
+<div><strong>1</strong><span>Air-conditioned room</span></div>
+
+
+<!-- ============ B. ABOUT: grammar ============ -->
+<!-- FIND: -->
+<p class="lead">Reserve now for an every moment are made together memorable.</p>
+<!-- REPLACE WITH: -->
+<p class="lead">Reserve now and make every moment memorable.</p>
+
+
+<!-- ============ C. NAV DROPDOWN: add Rates and Reviews ============ -->
+<!-- FIND: -->
+<a href="#about">About</a>
+<a href="#availability">Availability</a>
+<!-- REPLACE WITH: -->
+<a href="#about">About</a>
+<a href="#rates">Rates</a>
+<a href="#availability">Availability</a>
+<a href="#reviews">Reviews</a>
+
+
+<!-- ============ D. RATES (ADD just before the <!-- AVAILABILITY --> section) ============ -->
+<section class="section" id="rates">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow dark">Rates</p>
+      <h2>Simple, all-in rates</h2>
+      <p>One group per schedule. Pools, kitchen, videoke, Wi-Fi and parking are all included.</p>
+    </div>
+    <div class="card-grid rate-grid">
+      <article class="card best">
+        <h3>Overnight stay</h3>
+        <div class="rate-price">₱2,200</div>
+        <p class="rate-pax">2 guests</p>
+        <p>Air-conditioned room with a private bathroom, both pools and hot spring water.</p>
+      </article>
+      <article class="card">
+        <h3>Day use</h3>
+        <div class="rate-price">₱2,100</div>
+        <p class="rate-pax">2 guests</p>
+        <p>Full access to the amenities for the day, no overnight stay.</p>
+      </article>
+      <article class="card">
+        <h3>Day use</h3>
+        <div class="rate-price">₱2,900</div>
+        <p class="rate-pax">3 to 4 guests</p>
+        <p>Ideal for a small family or group of friends.</p>
+      </article>
+    </div>
+    <p class="rate-note"><strong>Extra guests:</strong> ₱500 per person. The amount is added to your total when you book.</p>
+    <p class="center"><a href="reserve.html" class="btn">Book a date</a></p>
+  </div>
+</section>
+
+
+<!-- ============ E. FAQ "How much is the rate?" ============ -->
+<!-- FIND: -->
+<p>See the booking page for the daily rate, the included guest count and the fee per extra guest.</p>
+<!-- REPLACE WITH: -->
+<p>An overnight stay for 2 guests is ₱2,200. Day use is ₱2,100 for 2 guests and ₱2,900 for 3 to 4 guests. Each extra guest is ₱500. See the <a href="#rates">Rates</a> section for details.</p>
+
+
+<!-- ============ F. FEES: extra guests ============ -->
+<!-- FIND: -->
+<li><strong>Excess guests:</strong> an additional fee per person beyond the agreed headcount (adults and kids).</li>
+<!-- REPLACE WITH: -->
+<li><strong>Extra guests:</strong> ₱500 per person (adults and kids) beyond the guest count in your rate.</li>
+
+
+<!-- ============ G. REVIEWS (ADD just before the <!-- FAQ --> section) ============ -->
+<!--
+COMMENTED OUT ON PURPOSE so an empty section doesn't show on your live site.
+Once you have real reviews (copy them from Facebook, TikTok or Airbnb, and ask the guest's permission),
+fill in the details, then delete the opening "<!--" line and the closing "-->" line of this block.
+
+<section class="section alt" id="reviews">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow dark">Guest reviews</p>
+      <h2>What our guests say</h2>
+    </div>
+    <div class="review-grid">
+      <figure class="review">
+        <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+        <p>GUEST REVIEW HERE</p>
+        <footer>Guest name <span>Month and year of stay</span></footer>
+      </figure>
+      (copy the <figure> block for each additional review)
+    </div>
+  </div>
+</section>
+-->
+
+
+<!-- ============ H. MESSENGER BUTTON (ADD just before <script src="script.js">) ============ -->
+<!-- Replace the href with https://m.me/YOUR-FACEBOOK-PAGE-USERNAME to open the chat directly. -->
+<a class="chat-fab" href="https://www.facebook.com/share/1DiLn7Qk7r/" target="_blank" rel="noopener" aria-label="Message LuxeInn on Messenger">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.145 2 11.26c0 2.91 1.45 5.5 3.72 7.2V22l3.4-1.87c.9.25 1.86.39 2.88.39 5.52 0 10-4.145 10-9.26S17.52 2 12 2zm1.1 12.45-2.55-2.72-4.98 2.72 5.48-5.82 2.61 2.72 4.92-2.72-5.48 5.82z"/></svg>
+  <span>Message us</span>
+</a>
