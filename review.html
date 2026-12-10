@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Leave a review — LuxeInn Staycation</title>
+  <meta name="description" content="Share your LuxeInn Staycation experience.">
+  <link rel="icon" href="logo (2).jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .star-row { display: flex; gap: 4px; }
+    .star-btn {
+      font-size: 2.2rem; line-height: 1; padding: 2px 4px; background: none; border: 0;
+      cursor: pointer; color: #b9b3a3;
+    }
+    .star-btn.on { color: #e0a100; }
+    .star-btn:focus-visible { outline: 3px solid #08793f; border-radius: 6px; }
+    .char-count { font-size: .82rem; color: #5d6b7a; text-align: right; }
+  </style>
+</head>
+<body class="app">
+
+  <header class="app-nav">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <img src="logo (2).jpg" alt="LuxeInn logo" width="40">
+        <span class="brand-name">LuxeInn Staycation</span>
+      </a>
+      <nav class="links">
+        <a href="index.html">Home</a>
+        <a href="reserve.html">Reserve</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="container" style="max-width:640px">
+      <h1>Leave a review</h1>
+      <p class="sub">Thank you for staying with us. Reviews are open to guests whose stay is completed. We read every one before it is published.</p>
+
+      <section class="panel" id="formPanel">
+        <form id="reviewForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="ref">Reference code</label>
+              <input id="ref" type="text" placeholder="LX-XXXXXXXX" autocapitalize="characters" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="email">Email you booked with</label>
+              <input id="email" type="email" autocomplete="email">
+            </div>
+            <div class="field full">
+              <label for="name">Name to show</label>
+              <input id="name" type="text" maxlength="60" placeholder="First name and last initial, for example Maria S.">
+            </div>
+            <div class="field full">
+              <label id="ratingLabel">Your rating</label>
+              <div class="star-row" role="radiogroup" aria-labelledby="ratingLabel">
+                <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="1 star">★</button>
+                <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="2 stars">★</button>
+                <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="3 stars">★</button>
+                <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="4 stars">★</button>
+                <button type="button" class="star-btn" role="radio" aria-checked="false" aria-label="5 stars">★</button>
+              </div>
+            </div>
+            <div class="field full">
+              <label for="comment">Your review</label>
+              <textarea id="comment" rows="5" maxlength="600" placeholder="What did you enjoy about your stay?"></textarea>
+              <div class="char-count"><span id="count">0</span> / 600</div>
+            </div>
+          </div>
+          <div id="msg" class="notice hidden" role="alert"></div>
+          <p style="margin-top:18px"><button type="submit" class="btn" id="sendBtn">Send review</button></p>
+        </form>
+      </section>
+
+      <section class="panel hidden" id="thanksPanel" aria-live="polite">
+        <h2>Thank you!</h2>
+        <p>Your review was sent. It will appear on our website once the team has approved it.</p>
+        <p style="margin-top:16px"><a href="index.html" class="btn btn-ghost">Back to the website</a></p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="review.js"></script>
+</body>
+</html>
