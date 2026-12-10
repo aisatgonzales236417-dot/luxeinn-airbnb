@@ -1,9 +1,3 @@
-/* =========================================================
-   LuxeInn — automatic emails through EmailJS.
-   Only the PUBLIC key goes here (it is meant to be public).
-   NEVER put the EmailJS private key in this file.
-   Failures never block a booking: they are just logged.
-   ========================================================= */
 const EMAILJS = {
   serviceId: "service_pzxx1qs",
   templateId: "template_b2mt66m",
@@ -14,17 +8,42 @@ const trackUrl = () => new URL("reserve.html#track", window.location.href).href;
 
 const MESSAGES = {
   pending: () => "We received your reservation request. Please wait for the resort to confirm it. We'll email you again once it is approved.",
-  confirmed: cfg => "Your reservation is confirmed! Check-in starts at " + cfg.checkInTime +
-    " and check-out is by " + cfg.checkOutTime + ". To get your QR code for check-in, open " + trackUrl() +
-    " and enter your reference code and this email address.",
+  confirmed: (cfg, r) => "Your reservation is confirmed! Please pay the downpayment of " + cfg.currency +
+    Number(r.downpayment != null ? r.downpayment : Math.round(r.total * cfg.downpaymentPercent / 100)).toLocaleString("en-PH") +
+    " (" + cfg.downpaymentPercent + "% of " + cfg.currency + Number(r.total).toLocaleString("en-PH") + "). Payment details are on your reservation page: " + trackUrl() +
+    " (enter your reference code and this email address). Check-in starts at " + cfg.checkInTime + " and check-out is by " + cfg.checkOutTime + ".",
+  dp_paid: (cfg, r) => "We received your downpayment. Thank you! The remaining balance of " + cfg.currency +
+    Number(r.total - (r.downpayment != null ? r.downpayment : Math.round(r.total * cfg.downpaymentPercent / 100))).toLocaleString("en-PH") +
+    " will be paid on arrival. See you on " + r.checkIn + "!",
+  paid: (cfg, r) => "We received your full payment. Thank you! Your stay is fully paid. See you on " + r.checkIn + "!",
   rejected: () => "Sorry, we could not approve this reservation. You are welcome to submit a new request for other dates.",
   cancelled: () => "This reservation was cancelled. If this is a mistake, please contact us at 0906 272 9071."
 };
 
 // r: a reservation ({ref, fullName, email, checkIn, checkOut, status}); cfg: luxe-core config
-export async function sendStatusEmail(r, cfg) {
-  const make = MESSAGES[r.status];
+// kind: optional, e.g. "dp_paid" / "paid" (defaults to the reservation status)
+export async function sendStatusEmail(r, cfg, kind) {
+  kind = kind || r.status;
+  const make = MESSAGES[kind];
   if (!make || !r.email) return false;
+  return send({
+    to_email: r.email, guest_name: r.fullName, ref: r.ref, check_in: r.checkIn, check_out: r.checkOut,
+    status: LABEL[kind] || kind, message: make(cfg, r)
+  });
+}
+
+// Alert the resort that a guest uploaded proof of payment.
+export function notifyProof(r, cfg) {
+  return send({
+    to_email: cfg.resortEmail, guest_name: "LuxeInn staff", ref: r.ref, check_in: r.checkIn, check_out: r.checkOut,
+    status: "Proof of payment uploaded",
+    message: r.fullName + " uploaded a proof of payment for " + r.ref + ". Open the staff page to review it and mark the payment."
+  });
+}
+
+const LABEL = { pending: "Pending", confirmed: "Confirmed", rejected: "Rejected", cancelled: "Cancelled", dp_paid: "Downpayment received", paid: "Fully paid" };
+
+async function send(params) {
   try {
     const res = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
       method: "POST",
@@ -33,15 +52,7 @@ export async function sendStatusEmail(r, cfg) {
         service_id: EMAILJS.serviceId,
         template_id: EMAILJS.templateId,
         user_id: EMAILJS.publicKey,
-        template_params: {
-          to_email: r.email,
-          guest_name: r.fullName,
-          ref: r.ref,
-          check_in: r.checkIn,
-          check_out: r.checkOut,
-          status: ({ pending: "Pending", confirmed: "Confirmed", rejected: "Rejected", cancelled: "Cancelled" })[r.status],
-          message: make(cfg)
-        }
+        template_params: params
       })
     });
     if (!res.ok) console.warn("EmailJS:", res.status, await res.text());
