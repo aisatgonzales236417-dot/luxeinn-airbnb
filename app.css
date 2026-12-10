@@ -80,3 +80,20 @@ th { color: var(--muted); font-weight: 600; font-size: .78rem; text-transform: u
   .grid-2, .form-grid { grid-template-columns: 1fr; }
   .app-nav .links { gap: 12px; font-size: .88rem; }
 }
+
+/* payment */
+.badge.pay-unpaid { background: #fde7e8; color: #9b1c22; }
+.badge.pay-dp_paid { background: #fff0cc; color: #8a5a00; }
+.badge.pay-paid { background: #dcf1e5; color: #0b5d31; }
+.pay-box { margin-top: 14px; padding: 14px; border: 1px dashed #c9b98a; border-radius: 10px; background: #fffdf6; }
+.pay-box h4 { margin: 0 0 8px; }
+.pay-list { padding-left: 18px; margin: 8px 0; }
+.pay-list li { margin-bottom: 10px; }
+.pay-qr { width: 160px; max-width: 100%; margin-top: 6px; border-radius: 8px; }
+
+/* proof of payment */
+.proof-form { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c9b98a; }
+.proof-form input[type=file] { width: 100%; margin-top: 6px; }
+.proof-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
+.proof-card { background: #fff; border-radius: 12px; padding: 16px; max-width: 520px; width: 100%; text-align: center; }
+.proof-card img { max-width: 100%; max-height: 70vh; border-radius: 8px; }
