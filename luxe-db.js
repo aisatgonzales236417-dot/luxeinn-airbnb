@@ -1,13 +1,16 @@
 /* =========================================================
-   LuxeInn — Firestore layer. Guests and staff now share ONE
-   database, so a reservation made on a guest's phone shows up
-   on the staff page right away.
+   LuxeInn — Firestore layer (secure version)
 
    Collections
-     reservations/{ref}  full reservation (staff can list; a guest can
-                         only open their own by its reference code)
-     blocked/{YYYY-MM-DD} one doc per reserved night (public, used for
-                         the calendar and to prevent double booking)
+     reservations/{ref}   BUONG reservation. Staff lang ang nakakabasa.
+     guest/{token}        kopya para sa bisita. Ang ID ay SECRET token, kaya
+                          ang bisita lang na may code ang makakabukas nito.
+                          (walang phone, walang history)
+     blocked/{YYYY-MM-DD} isang doc kada reserved na gabi (public, para sa calendar)
+
+   Ang "reference code" ng bisita ay  LX-XXXXXXXX-YYYYYYYYYYYY
+   (ref + secret token). Ang maikling ref (LX-XXXXXXXX) ay hindi na sapat
+   para makabasa ng kahit ano.
    ========================================================= */
 import { auth, db } from "./firebase.js";
 import {
@@ -15,7 +18,7 @@ import {
   EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  collection, doc, getDoc, getDocs, runTransaction, onSnapshot, updateDoc
+  collection, doc, getDoc, getDocs, runTransaction, onSnapshot, updateDoc, setDoc, deleteField
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import * as C from "./luxe-core.js";
 
@@ -26,6 +29,27 @@ const fbMessage = e => {
   if (c === "unavailable" || c === "auth/network-request-failed") return "No internet connection. Please try again.";
   return "Something went wrong. Please try again.";
 };
+
+/* ---------- codes ---------- */
+const CODE_RE = /^(LX-[A-Z0-9]{4,12})-([A-Z0-9]{8,24})$/;
+// "LX-ABCD2345-K7Q9M2XW4P3R" -> { ref: "LX-ABCD2345", token: "K7Q9M2XW4P3R" }
+export function parseCode(raw) {
+  const m = CODE_RE.exec(String(raw || "").trim().toUpperCase());
+  return m ? { ref: m[1], token: m[2] } : null;
+}
+const guestRef = token => doc(db, "guest", token);
+
+// Fields na nasa kopya ng bisita (walang phone, token, history).
+const GUEST_KEYS = ["ref", "fullName", "email", "stayType", "checkIn", "checkOut", "guests",
+  "arrivalTime", "endTime", "durationHours", "nights", "baseRate", "extraPax", "extraAmount",
+  "total", "downpayment", "paymentStatus", "status"];
+const guestData = r => {
+  const g = {};
+  GUEST_KEYS.forEach(k => { if (r[k] !== undefined) g[k] = r[k]; });
+  return g;
+};
+// Isinusulat ng staff ang kopya ng bisita kasabay ng bawat pagbabago.
+const mirror = (tx, r) => { if (r.token) tx.set(guestRef(r.token), guestData(r), { merge: true }); };
 
 /* ---------- availability ---------- */
 export async function blockedDates() {
@@ -50,11 +74,13 @@ export async function isAvailable(checkIn, checkOut) {
 }
 
 /* ---------- guest ---------- */
-export function publicView(r) {
-  const v = Object.assign({}, r);
-  delete v.token; delete v.history; delete v.createdAt;
-  v.proofUploaded = !!r.proofImage; delete v.proofImage;
-  if (r.status === "confirmed" || r.status === "checked_in") v.qr = C.qrPayload(r);
+// g: guest doc (o reservation), token: ang secret token. Ito lang ang nakikita ng bisita.
+export function publicView(g, token) {
+  const v = {};
+  GUEST_KEYS.forEach(k => { if (g[k] !== undefined) v[k] = g[k]; });
+  v.code = g.ref + "-" + token;
+  v.proofUploaded = !!g.proofImage;
+  if (g.status === "confirmed" || g.status === "checked_in") v.qr = C.qrPayload({ ref: g.ref, token });
   return v;
 }
 
@@ -98,24 +124,26 @@ export async function createReservation(input) {
       }
       nights.forEach(n => tx.set(doc(db, "blocked", n), { ref }));
       tx.set(doc(db, "reservations", ref), res);
+      tx.set(guestRef(res.token), guestData(res));
     });
   } catch (e) {
     if (e && e.message === "CONFLICT")
       return { ok: false, code: "conflict", errors: { checkIn: "Sorry, those dates were just taken. Please choose different dates." } };
     return { ok: false, code: "error", errors: {}, error: fbMessage(e) };
   }
-  return { ok: true, reservation: publicView(res) };
+  return { ok: true, reservation: publicView(res, res.token) };
 }
 
-export async function lookup(ref, email) {
-  ref = String(ref || "").trim().toUpperCase();
-  if (!/^LX-[A-Z0-9]{4,12}$/.test(ref)) return { ok: false };
+// code = buong reference code (LX-XXXXXXXX-YYYYYYYYYYYY), email = email na ginamit sa booking
+export async function lookup(code, email) {
+  const p = parseCode(code);
+  if (!p) return { ok: false };
   try {
-    const s = await getDoc(doc(db, "reservations", ref));
+    const s = await getDoc(guestRef(p.token));
     if (!s.exists()) return { ok: false };
-    const r = s.data();
-    if (r.email !== String(email || "").trim().toLowerCase()) return { ok: false };
-    return { ok: true, reservation: publicView(r) };
+    const g = s.data();
+    if (g.ref !== p.ref || g.email !== String(email || "").trim().toLowerCase()) return { ok: false };
+    return { ok: true, reservation: publicView(g, p.token) };
   } catch (e) { return { ok: false, error: fbMessage(e) }; }
 }
 
@@ -143,7 +171,7 @@ const isStaff = () => !!auth.currentUser && auth.currentUser.email === C.config.
 
 export async function changePin(oldPin, newPin) {
   if (!isStaff()) return NOT_STAFF;
-  if (String(newPin || "").length < 6) return { ok: false, error: "New PIN must be at least 6 characters." };
+  if (String(newPin || "").length < 12) return { ok: false, error: "New PIN must be at least 12 characters." };
   try {
     await reauthenticateWithCredential(auth.currentUser, EmailAuthProvider.credential(C.config.staffEmail, String(oldPin || "")));
     await updatePassword(auth.currentUser, String(newPin));
@@ -162,12 +190,34 @@ export async function listAll() {
   return snap.docs.map(d => d.data()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
-// Live list for the staff dashboard.
+// Live list for the staff dashboard. Isinasama ang proof of payment galing sa guest docs.
+// Awtomatikong ginagawa rin dito ang guest doc ng mga lumang reservation na wala pa nito.
 export function watchAll(cb, errCb) {
   if (!isStaff()) return () => {};
-  return onSnapshot(collection(db, "reservations"), snap => {
-    cb(snap.docs.map(x => x.data()).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
-  }, errCb || (() => {}));
+  let resList = null, guests = null;
+  const filled = new Set();
+  const emit = () => {
+    if (!resList || !guests) return;
+    resList.forEach(r => {
+      if (r.token && !guests.has(r.token) && !filled.has(r.token)) {
+        filled.add(r.token);
+        setDoc(guestRef(r.token), guestData(r)).catch(() => filled.delete(r.token));
+      }
+    });
+    cb(resList.map(r => {
+      const g = guests.get(r.token) || {};
+      return Object.assign({}, r, {
+        proofImage: g.proofImage !== undefined ? g.proofImage : r.proofImage,
+        proofAt: g.proofAt !== undefined ? g.proofAt : r.proofAt,
+        proofRejected: g.proofRejected || r.proofRejected,
+        proofRejectReason: g.proofRejectReason || r.proofRejectReason
+      });
+    }).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
+  };
+  const fail = errCb || (() => {});
+  const u1 = onSnapshot(collection(db, "reservations"), s => { resList = s.docs.map(d => d.data()); emit(); }, fail);
+  const u2 = onSnapshot(collection(db, "guest"), s => { guests = new Map(s.docs.map(d => [d.id, d.data()])); emit(); }, fail);
+  return () => { u1(); u2(); };
 }
 
 // Cancels pending requests that nobody confirmed in time (frees their dates).
@@ -202,6 +252,7 @@ export async function updateStatus(ref, next, by) {
       r.status = next;
       r.history = (r.history || []).concat([{ status: next, at: new Date().toISOString(), by: by || "staff" }]);
       tx.set(rr, r);
+      mirror(tx, r);
       toFree.forEach(n => tx.delete(doc(db, "blocked", n)));
       out = { ok: true, reservation: r };
     });
@@ -213,9 +264,9 @@ export async function verifyQr(text, now) {
   if (!isStaff()) return NOT_STAFF;
   now = now || C.todayStr();
   const bad = { ok: false, reason: "invalid", error: "Invalid, expired or unknown QR code. No reservation details shown." };
-  // Accepts the full QR text (LUXEINN:LX-XXXXXX:token) OR just the reference code (LX-XXXXXX).
+  // Tinatanggap: buong QR text (LUXEINN:LX-XXXXXXXX:token), buong code (LX-XXXXXXXX-token), o maikling ref (LX-XXXXXXXX).
   const raw = String(text || "").trim();
-  let q = C.parseQr(raw);
+  let q = C.parseQr(raw) || parseCode(raw);
   if (!q && /^LX-[A-Z0-9]{4,12}$/i.test(raw)) q = { ref: raw.toUpperCase(), token: null };
   if (!q) return bad;
   try {
@@ -245,6 +296,7 @@ export async function recordCheckIn(ref, now) {
       r.checkedInAt = new Date().toISOString();
       r.history = (r.history || []).concat([{ status: "checked_in", at: r.checkedInAt, by: "staff" }]);
       tx.set(rr, r);
+      mirror(tx, r);
       out = { ok: true, reservation: r };
     });
     return out;
@@ -265,18 +317,53 @@ export async function setPayment(ref, state) {
       r.paymentStatus = state;
       r.history = (r.history || []).concat([{ status: r.status, payment: state, at: new Date().toISOString(), by: "staff" }]);
       tx.set(rr, r);
+      mirror(tx, r);
       out = { ok: true, reservation: r };
     });
     return out;
   } catch (e) { return { ok: false, error: fbMessage(e) }; }
 }
 
-// Guest uploads a (compressed) screenshot of the payment. Stored on the reservation itself.
-export async function submitProof(ref, dataUrl) {
+// Staff rejects a payment screenshot: binubura ang larawan para makapag-upload ulit ang bisita.
+export async function rejectProof(ref, reason) {
+  if (!isStaff()) return NOT_STAFF;
+  reason = String(reason || "").trim().slice(0, 200);
+  try {
+    let out;
+    await runTransaction(db, async tx => {
+      const rr = doc(db, "reservations", ref);
+      const s = await tx.get(rr);
+      if (!s.exists()) { out = { ok: false, error: "Reservation not found." }; return; }
+      const r = s.data();
+      const history = (r.history || []).concat([{ status: r.status, proof: "rejected", at: new Date().toISOString(), by: "staff" }]);
+      const gone = { proofImage: deleteField(), proofAt: deleteField() };
+      tx.update(rr, Object.assign({ proofRejected: true, proofRejectReason: reason, history }, gone));
+      if (r.token) tx.set(guestRef(r.token), Object.assign({ proofRejected: true, proofRejectReason: reason }, gone), { merge: true });
+      r.proofRejected = true; r.proofRejectReason = reason; r.history = history;
+      delete r.proofImage; delete r.proofAt;
+      out = { ok: true, reservation: r };
+    });
+    return out;
+  } catch (e) { return { ok: false, error: fbMessage(e) }; }
+}
+
+// Tinatandaan na naipadala na ang reminder email.
+export async function markReminderSent(ref) {
+  if (!isStaff()) return NOT_STAFF;
+  try {
+    await updateDoc(doc(db, "reservations", ref), { reminderAt: new Date().toISOString() });
+    return { ok: true };
+  } catch (e) { return { ok: false, error: fbMessage(e) }; }
+}
+
+// Guest uploads a (compressed) screenshot of the payment. Isinusulat sa guest doc, hindi sa reservation.
+export async function submitProof(code, dataUrl) {
+  const p = parseCode(code);
+  if (!p) return { ok: false, error: "Invalid reference code." };
   if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return { ok: false, error: "Please choose an image." };
   if (dataUrl.length > 700000) return { ok: false, error: "The image is too large. Please try a smaller screenshot." };
   try {
-    await updateDoc(doc(db, "reservations", ref), { proofImage: dataUrl, proofAt: new Date().toISOString() });
+    await updateDoc(guestRef(p.token), { proofImage: dataUrl, proofAt: new Date().toISOString() });
     return { ok: true };
   } catch (e) {
     return { ok: false, error: fbMessage(e) };
