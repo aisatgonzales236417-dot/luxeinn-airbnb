@@ -16,24 +16,24 @@ export const config = {
     night: { label: "Per night", two: 2200, group: 2900 },
     day:   { label: "Day use",   two: 2100, group: 2900 }
   },
-  // ---- Oras ----
-  dayHours: { min: 8, max: 12 },                  // Day use: 8 hanggang 12 oras
-  dayWindow: { open: "08:00", close: "23:00" },   // Day use: simula 8:00 AM, tapos bago mag 11:00 PM
-  nightHours: 22,                                 // Per night: 22 oras kada gabi
-  defaultCheckIn: "14:00",                        // check-in time kapag walang pinili (2:00 PM -> check-out 12:00 PM)
-  extraGuestFee: 500,       // dagdag kada tao kapag lumampas sa 4 pax
+  // ---- Time rules ----
+  dayHours: { min: 8, max: 12 },                  // Day use: 8 to 12 hours
+  dayWindow: { open: "08:00", close: "23:00" },   // Day use: starts from 8:00 AM and must end by 11:00 PM
+  nightHours: 22,                                 // Per night: 22 hours per night
+  defaultCheckIn: "14:00",                        // check-in time if none chosen (2:00 PM -> check-out 12:00 PM)
+  extraGuestFee: 500,       // extra fee per person beyond 4 guests
   groupMaxGuests: 4,
   // ---- Payment ----
-  resortEmail: "luxeinvilla@gmail.com",   // dito ipapadala ang alert kapag may proof of payment
+  resortEmail: "luxeinvilla@gmail.com",   // alert is sent here when a proof of payment is uploaded
   downpaymentPercent: 20,   // % of the total the guest pays first
-  paymentNote: "Pagkatapos magbayad, ipadala ang screenshot at ang reference code sa 0906 272 9071. Ico-confirm ng staff ang bayad.",
-  // PALITAN ang mga detalye sa ibaba ng totoong account ninyo. Lalabas ang mga ito sa guest kapag Confirmed na ang booking.
-  // "qr": ilagay ang pangalan ng larawan ng GCash/Maya QR (halimbawa "gcash-qr.png") na nasa repo; iwanang "" kung wala.
+  paymentNote: "After paying, send the screenshot and your reference code to 0906 272 9071. The staff will confirm your payment.",
+  // REPLACE the details below with your real accounts. Guests see them once their booking is Confirmed.
+  // "qr": file name of your GCash/Maya QR image in the repo (for example "gcash-qr.png"); leave "" if none.
   paymentMethods: [
-    { name: "GCash", account: "Account name: (ilagay) · Number: (ilagay)", qr: "" },
-    { name: "Maya", account: "Account name: (ilagay) · Number: (ilagay)", qr: "" },
-    { name: "Bank transfer", account: "Bank: (ilagay) · Account name: (ilagay) · Account no.: (ilagay)", qr: "" },
-    { name: "Cash", account: "Balance, bayad pagdating sa resort", qr: "" }
+    { name: "GCash", account: "Account name: (add yours) · Number: (add yours)", qr: "" },
+    { name: "Maya", account: "Account name: (add yours) · Number: (add yours)", qr: "" },
+    { name: "Bank transfer", account: "Bank: (add yours) · Account name: (add yours) · Account no.: (add yours)", qr: "" },
+    { name: "Cash", account: "Balance, paid on arrival at the resort", qr: "" }
   ],
   currency: "₱",
   // Staff sign in with this Firebase account; the "staff PIN" is its password.
@@ -161,17 +161,17 @@ export function validate(input, now) {
 
   if (!config.rates[input.stayType || "night"]) e.stayType = "Choose per night or day use.";
 
-  // Day use: 8-12 oras, simula 8:00 AM pataas, at dapat matapos bago mag 11:00 PM
+  // Day use: 8-12 hours, start from 8:00 AM, and must end by 11:00 PM
   if (input.stayType === "day") {
     const hrs = Number(input.dayHours);
     const open = config.dayWindow.open, close = config.dayWindow.close;
     if (!Number.isInteger(hrs) || hrs < config.dayHours.min || hrs > config.dayHours.max)
-      e.arrivalTime = "Pumili ng " + config.dayHours.min + " hanggang " + config.dayHours.max + " oras.";
-    else if (!arrival) e.arrivalTime = "Pumili ng oras ng simula (8:00 AM – 11:00 PM).";
+      e.arrivalTime = "Choose " + config.dayHours.min + " to " + config.dayHours.max + " hours.";
+    else if (!arrival) e.arrivalTime = "Choose a start time (8:00 AM – 11:00 PM).";
     else if (!e.arrivalTime) {
-      if (arrival < open || arrival > close) e.arrivalTime = "Ang simula ay mula 8:00 AM hanggang 11:00 PM lang.";
+      if (arrival < open || arrival > close) e.arrivalTime = "Start time must be between 8:00 AM and 11:00 PM.";
       else if (timeToMin(arrival) + hrs * 60 > timeToMin(close))
-        e.arrivalTime = "Hanggang 11:00 PM lang ang day use. Pumili ng mas maagang oras o mas kaunting oras.";
+        e.arrivalTime = "Day use must end by 11:00 PM. Choose an earlier start or fewer hours.";
     }
   }
 
