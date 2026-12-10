@@ -24,7 +24,7 @@ const CONFIG = {
     { label: "Garden view",  image: "Hottt/IMG_20261208_113726_668.webp" },
     { label: "Window view",  image: "Hottt/IMG_20261208_113945_645.webp" },
     { label: "Parking area", image: "Hottt/IMG_20261208_113919_372.webp" },
-    { label: "Night View",   image: "Hottt/" }
+    { label: "Night View",   image: "Hottt/954745782_2330364737517659_4987257980510616873_n.jpg" }
     // Add more photos like this: { label: "Name", image: "Hottt/filename.webp" }
   ]
 };
