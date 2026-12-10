@@ -16,6 +16,11 @@ export const config = {
     night: { label: "Per night", two: 2200, group: 2900 },
     day:   { label: "Day use",   two: 2100, group: 2900 }
   },
+  // ---- Oras ----
+  dayHours: { min: 8, max: 12 },                  // Day use: 8 hanggang 12 oras
+  dayWindow: { open: "08:00", close: "23:00" },   // Day use: simula 8:00 AM, tapos bago mag 11:00 PM
+  nightHours: 22,                                 // Per night: 22 oras kada gabi
+  defaultCheckIn: "14:00",                        // check-in time kapag walang pinili (2:00 PM -> check-out 12:00 PM)
   extraGuestFee: 500,       // dagdag kada tao kapag lumampas sa 4 pax
   groupMaxGuests: 4,
   // ---- Payment ----
@@ -77,6 +82,20 @@ export function nightList(checkIn, checkOut) {
   const out = [];
   for (let d = checkIn; d < checkOut && out.length < 400; d = addDays(d, 1)) out.push(d);
   return out;
+}
+
+/* ---------- time helpers (HH:MM, 24-hour) ---------- */
+export const timeToMin = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; };
+export const minToTime = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+export function fmtTime(t) {
+  if (!/^\d{2}:\d{2}$/.test(t || "")) return t || "";
+  const [h, m] = t.split(":").map(Number);
+  return ((h % 12) || 12) + ":" + pad(m) + " " + (h < 12 ? "AM" : "PM");
+}
+// Night: end = start + 22 hours (e.g. 2:00 PM -> 12:00 PM next day). Day use: end = start + chosen hours.
+export function endTimeFor(type, start, hours) {
+  if (!/^\d{2}:\d{2}$/.test(start || "")) return "";
+  return minToTime(timeToMin(start) + (type === "day" ? Number(hours) : config.nightHours) * 60);
 }
 
 /* ---------- pricing ---------- */
@@ -141,6 +160,20 @@ export function validate(input, now) {
   if (arrival && !/^([01]\d|2[0-3]):[0-5]\d$/.test(arrival)) e.arrivalTime = "Enter a valid arrival time.";
 
   if (!config.rates[input.stayType || "night"]) e.stayType = "Choose per night or day use.";
+
+  // Day use: 8-12 oras, simula 8:00 AM pataas, at dapat matapos bago mag 11:00 PM
+  if (input.stayType === "day") {
+    const hrs = Number(input.dayHours);
+    const open = config.dayWindow.open, close = config.dayWindow.close;
+    if (!Number.isInteger(hrs) || hrs < config.dayHours.min || hrs > config.dayHours.max)
+      e.arrivalTime = "Pumili ng " + config.dayHours.min + " hanggang " + config.dayHours.max + " oras.";
+    else if (!arrival) e.arrivalTime = "Pumili ng oras ng simula (8:00 AM – 11:00 PM).";
+    else if (!e.arrivalTime) {
+      if (arrival < open || arrival > close) e.arrivalTime = "Ang simula ay mula 8:00 AM hanggang 11:00 PM lang.";
+      else if (timeToMin(arrival) + hrs * 60 > timeToMin(close))
+        e.arrivalTime = "Hanggang 11:00 PM lang ang day use. Pumili ng mas maagang oras o mas kaunting oras.";
+    }
+  }
 
   return { ok: Object.keys(e).length === 0, errors: e };
 }
