@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Reviews — LuxeInn Staff</title>
+  <link rel="icon" href="logo (2).jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="app">
+
+  <header class="app-nav">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <img src="logo (2).jpg" alt="LuxeInn logo" width="40">
+        <span class="brand-name">LuxeInn Staff</span>
+      </a>
+      <nav class="links">
+        <a href="staff.html">Back to reservations</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="container">
+      <h1>Guest reviews</h1>
+      <p class="sub">Publish or hide reviews. Only published reviews appear on the website.</p>
+
+      <section class="panel" id="gate">
+        <p>Please <a href="staff.html">sign in on the staff page</a> first, then come back to this page.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div id="msg" class="notice hidden" role="status"></div>
+        <div class="panel"><div id="list"></div></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="staff-reviews.js"></script>
+</body>
+</html>
