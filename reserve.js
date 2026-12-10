@@ -1,11 +1,15 @@
 /* Customer reservation page */
 import * as Core from "./luxe-core.js";
 import * as DB from "./luxe-db.js";
+import { sendStatusEmail } from "./luxe-email.js";
 (function () {
   const C = Object.assign({}, Core, DB);
   const $ = id => document.getElementById(id);
   const form = $("bookForm");
-  const fields = ["fullName", "email", "phone", "checkIn", "checkOut", "guests"];
+  const fields = ["fullName", "email", "phone", "checkIn", "checkOut", "guests", "arrivalTime"];
+  $("timesNote").textContent = "Check-in from " + C.config.checkInTime + " · Check-out by " + C.config.checkOutTime + ".";
+  let blocked = new Set(C.config.reservedDates);
+  let loaded = false;
 
   // Date pickers can't go into the past.
   const today = C.todayStr();
@@ -23,8 +27,7 @@ import * as DB from "./luxe-db.js";
   const values = () => Object.fromEntries(fields.map(f => [f, $(f).value]));
 
   /* ----- live availability ----- */
-  let availToken = 0;
-  async function refreshAvailability() {
+  function refreshAvailability() {
     const v = values();
     const box = $("availMsg"), sum = $("summary");
     sum.textContent = "";
@@ -43,13 +46,8 @@ import * as DB from "./luxe-db.js";
       box.textContent = "Check-in date cannot be in the past.";
       return;
     }
-    const mine = ++availToken;
-    box.className = "notice info";
-    box.textContent = "Checking availability…";
-    let free;
-    try { free = await C.isAvailable(v.checkIn, v.checkOut); }
-    catch (e) { box.className = "notice bad"; box.textContent = "Could not check availability. Please check your connection and try again."; return; }
-    if (mine !== availToken) return; // a newer check started
+    if (!loaded) { box.className = "notice info"; box.textContent = "Checking availability…"; return; }
+    const free = !C.nightList(v.checkIn, v.checkOut).some(n => blocked.has(n));
     if (free) {
       const n = C.nightsBetween(v.checkIn, v.checkOut);
       box.className = "notice ok";
@@ -82,6 +80,7 @@ import * as DB from "./luxe-db.js";
       "<dt>Check-in</dt><dd>" + C.esc(r.checkIn) + "</dd>" +
       "<dt>Check-out</dt><dd>" + C.esc(r.checkOut) + "</dd>" +
       "<dt>Guests</dt><dd>" + r.guests + "</dd>" +
+      (r.arrivalTime ? "<dt>Arrival</dt><dd>" + C.esc(r.arrivalTime) + "</dd>" : "") +
       "<dt>Base total</dt><dd>" + C.fmtMoney(r.total) + " (" + r.nights + " night" + (r.nights > 1 ? "s" : "") + ")</dd>" +
       "</dl>" +
       statusNote(r) +
@@ -128,12 +127,14 @@ import * as DB from "./luxe-db.js";
       return;
     }
     showErrors({});
+    sendStatusEmail(out.reservation, C.config); // fire and forget: "request received" email
     panel.innerHTML = card(out.reservation, "Reservation submitted ✓") +
       '<div class="notice info">Save your reference code. You will need it (with your email) to check the status.</div>';
     panel.classList.remove("hidden");
     drawQr(panel);
     form.reset();
     $("guests").value = 2;
+    $("arrivalTime").value = "";
     $("checkOut").min = today;
     $("tRef").value = out.reservation.ref;
     $("tEmail").value = out.reservation.email;
@@ -155,4 +156,7 @@ import * as DB from "./luxe-db.js";
   });
 
   refreshAvailability();
+  // Real-time: updates the moment anyone books or cancels.
+  C.watchBlocked(set => { blocked = set; loaded = true; refreshAvailability(); },
+    () => { loaded = true; $("availMsg").className = "notice bad"; $("availMsg").textContent = "Could not load availability. Please check your connection."; });
 })();
