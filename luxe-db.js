@@ -59,6 +59,10 @@ export function publicView(r) {
 }
 
 export async function createReservation(input) {
+  // Stay type: "night" (default) or "day". Day use = 1 day only (check-out is check-in + 1 for blocking).
+  input = Object.assign({}, input, { stayType: input.stayType === "day" ? "day" : "night" });
+  if (input.stayType === "day" && C.isDateStr(input.checkIn)) input.checkOut = C.addDays(input.checkIn, 1);
+
   const v = C.validate(input);
   if (!v.ok) return { ok: false, code: "invalid", errors: v.errors };
   const nights = C.nightList(input.checkIn, input.checkOut);
@@ -68,6 +72,7 @@ export async function createReservation(input) {
 
   const ref = C.newRef();
   const now = new Date().toISOString();
+  const price = C.priceFor(input.stayType, input.guests, input.checkIn, input.checkOut);
   const res = {
     ref, token: C.newToken(),
     fullName: String(input.fullName).trim(),
@@ -75,8 +80,9 @@ export async function createReservation(input) {
     phone: String(input.phone).trim(),
     checkIn: input.checkIn, checkOut: input.checkOut,
     guests: Number(input.guests), arrivalTime: String(input.arrivalTime || ""), nights: nights.length,
-    total: nights.length * C.config.dailyRate,
-    downpayment: C.downpaymentFor(nights.length * C.config.dailyRate),
+    stayType: price.stayType, baseRate: price.base, extraPax: price.extraPax, extraAmount: price.extra,
+    total: price.total,
+    downpayment: C.downpaymentFor(price.total),
     paymentStatus: "unpaid",
     status: "pending", createdAt: now, checkedInAt: null,
     history: [{ status: "pending", at: now, by: "customer" }]
