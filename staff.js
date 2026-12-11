@@ -251,7 +251,10 @@ import { sendStatusEmail } from "./luxe-email.js";
       }
       r = await C.updateStatus(b.dataset.ref, next);
     } else if (b.dataset.checkin) {
-      r = await C.recordCheckIn(b.dataset.checkin);
+      const rec = find(b.dataset.checkin);
+      const hard = (rec ? C.checkInWarnings(rec, cache || []) : []).filter(w => w.code !== "unpaid");
+      if (hard.length && !confirm(hard.map(w => w.text).join("\n") + "\n\nCheck in anyway?")) return;
+      r = await C.recordCheckIn(b.dataset.checkin, undefined, hard.length > 0);
     } else return;
 
     const msg = report(r.ok ? "ok" : "bad",
@@ -283,7 +286,7 @@ import { sendStatusEmail } from "./luxe-email.js";
   });
 
   /* ---------- QR verification + check-in ---------- */
-  async function verify(auto) {
+  async function verify() {
     if (!guard()) return;
     const box = $("verifyResult");
     const out = await C.verifyQr($("qrInput").value);
@@ -291,43 +294,62 @@ import { sendStatusEmail } from "./luxe-email.js";
       box.innerHTML = '<div class="notice bad" role="alert"><strong>✕ Rejected.</strong> ' + C.esc(out.error) + "</div>";
       return;
     }
-    const r = out.reservation;
+    const r = out.reservation, today = C.todayStr(), nowT = C.nowTimeStr();
+    const notice = (cls, text) => '<div class="notice ' + cls + '">' + C.esc(text) + "</div>";
+    let extra = "";
+    if (r.status === "confirmed") {
+      // Scanning only SHOWS the details. Staff taps the button to record the check-in.
+      const warns = C.checkInWarnings(r, cache || []);
+      const soft = warns.filter(w => w.code !== "unpaid");
+      extra = warns.map(w => notice(w.code === "unpaid" ? "info" : "bad", (w.code === "unpaid" ? "💰 " : "⚠️ ") + w.text)).join("") +
+        '<p style="margin-top:12px"><button class="btn" id="doCheckIn" data-ref="' + C.esc(r.ref) + '" data-force="' + (soft.length ? "1" : "") + '">' +
+        (soft.length ? "Check in anyway" : "Record check-in") + "</button></p>";
+    } else { // checked_in
+      const endDate = r.stayType === "day" ? r.checkIn : r.checkOut;
+      const endTime = r.endTime || "12:00";
+      if (today > endDate || (today === endDate && nowT > endTime))
+        extra += notice("bad", "⚠️ Past check-out time (" + C.fmtTime(endTime) + (r.stayType === "day" ? "" : " on " + r.checkOut) + ").");
+      if ((r.paymentStatus || "unpaid") !== "paid")
+        extra += notice("info", "💰 Payment: " + C.PAYMENT_LABEL[r.paymentStatus || "unpaid"] + ". Collect the balance before check-out.");
+      extra += notice("info", "Checked in" + (r.checkedInAt ? " at " + new Date(r.checkedInAt).toLocaleString() : "") + ".") +
+        '<p style="margin-top:12px"><button class="btn" id="doCheckOut" data-ref="' + C.esc(r.ref) + '">Check out</button></p>';
+    }
     box.innerHTML = '<div class="notice ok"><strong>✓ Valid reservation</strong></div>' +
       '<div class="res-card" style="margin-top:12px"><p class="ref-code">' + C.esc(r.ref) + "</p>" +
       '<p><span class="badge ' + r.status + '">' + C.STATUS_LABEL[r.status] + "</span></p><dl>" +
       "<dt>Guest</dt><dd>" + C.esc(r.fullName) + "</dd>" +
       "<dt>Stay</dt><dd>" + C.esc(r.checkIn) + " → " + C.esc(r.checkOut) + "</dd>" +
+      "<dt>Check-in time</dt><dd>" + C.esc(arriveText(r)) + "</dd>" +
       "<dt>Check-out time</dt><dd>" + C.esc(leaveText(r)) + "</dd>" +
       "<dt>Guests</dt><dd>" + r.guests + "</dd>" +
       "<dt>Contact</dt><dd>" + C.esc(r.phone) + "</dd>" +
       "<dt>Payment</dt><dd>" + C.PAYMENT_LABEL[r.paymentStatus || "unpaid"] + "</dd></dl>" +
-      (r.status === "confirmed"
-        ? '<button class="btn" id="doCheckIn" data-ref="' + C.esc(r.ref) + '">Record check-in</button><div id="ciMsg"></div>'
-        : '<div class="notice info">Already checked in' + (r.checkedInAt ? " at " + C.esc(new Date(r.checkedInAt).toLocaleString()) : "") + ".</div>") +
-      "</div>";
-    // Camera scan of a valid, confirmed reservation: record the check-in right away.
-    if (auto === true && r.status === "confirmed") {
-      const done = await C.recordCheckIn(r.ref);
-      const b = $("doCheckIn");
-      if (done.ok) {
-        if (b) b.remove();
-        $("ciMsg").innerHTML = '<div class="notice ok">✓ Checked in automatically: ' + C.esc(done.reservation.fullName) + ".</div>";
-      } else {
-        $("ciMsg").innerHTML = '<div class="notice bad">' + C.esc(done.error) + "</div>";
-      }
-    }
+      extra + '<div id="ciMsg"></div></div>';
   }
   $("verifyBtn").addEventListener("click", verify);
   $("qrInput").addEventListener("keydown", e => { if (e.key === "Enter") verify(); });
   $("verifyResult").addEventListener("click", async e => {
-    const b = e.target.closest("#doCheckIn");
-    if (!b || !guard()) return;
-    const r = await C.recordCheckIn(b.dataset.ref);
-    if (r.ok) {
-      b.remove();
-      $("ciMsg").innerHTML = '<div class="notice ok">✓ Check-in recorded for ' + C.esc(r.reservation.fullName) + ".</div>";
+    const bi = e.target.closest("#doCheckIn"), bo = e.target.closest("#doCheckOut");
+    if ((!bi && !bo) || !guard()) return;
+    const msg = $("ciMsg");
+    if (bi) {
+      const force = bi.dataset.force === "1";
+      if (force && !confirm("There are warnings above. Check in anyway?")) return;
+      bi.disabled = true;
+      const r = await C.recordCheckIn(bi.dataset.ref, undefined, force);
+      if (r.ok) { bi.remove(); msg.innerHTML = '<div class="notice ok">✓ Check-in recorded for ' + C.esc(r.reservation.fullName) + ".</div>"; }
+      else { bi.disabled = false; msg.innerHTML = '<div class="notice bad">' + C.esc(r.error) + "</div>"; }
     } else {
-      $("ciMsg").innerHTML = '<div class="notice bad">' + C.esc(r.error) + "</div>";
+      if (!confirm("Check out this guest?")) return;
+      bo.disabled = true;
+      const r = await C.updateStatus(bo.dataset.ref, "checked_out");
+      if (r.ok) {
+        bo.remove();
+        msg.innerHTML = '<div class="notice ok">✓ Checked out: ' + C.esc(r.reservation.fullName) + ".</div>";
+        sendStatusEmail(r.reservation, C.config).then(sent => {
+          msg.firstChild.textContent += sent ? " Thank-you email sent." : " (Email could not be sent.)";
+        });
+      } else { bo.disabled = false; msg.innerHTML = '<div class="notice bad">' + C.esc(r.error) + "</div>"; }
     }
   });
 
