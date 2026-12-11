@@ -317,12 +317,38 @@ export async function verifyQr(text, now) {
     const s = await getDoc(doc(db, "reservations", q.ref));
     if (!s.exists()) return bad;
     const r = s.data();
-    if ((q.token !== null && r.token !== q.token) || !["confirmed", "checked_in"].includes(r.status) || now > r.checkOut) return bad;
+    if (q.token !== null && r.token !== q.token) return bad;
+    // Token is correct, so staff may see WHY it can't be used (Pending, Cancelled, expired...).
+    if (!["confirmed", "checked_in"].includes(r.status))
+      return { ok: false, reason: "status", error: r.ref + " (" + r.fullName + ") is " + C.STATUS_LABEL[r.status] +
+        (r.status === "pending" ? " — not confirmed yet, so it can't be checked in." : " — it can't be checked in.") };
+    if (r.status === "confirmed" && now > r.checkOut)
+      return { ok: false, reason: "expired", error: r.ref + " (" + r.fullName + ") already ended on " + r.checkOut + "." };
     return { ok: true, reservation: r };
   } catch (e) { return { ok: false, error: fbMessage(e) }; }
 }
 
-export async function recordCheckIn(ref, now) {
+// ---- check-in timing helpers ----
+export const nowTimeStr = dt => { dt = dt || new Date(); return String(dt.getHours()).padStart(2, "0") + ":" + String(dt.getMinutes()).padStart(2, "0"); };
+// Scheduled start: the guest's chosen arrival time, else the standard check-in time (2:00 PM).
+export const scheduledStart = r => r.arrivalTime || C.config.defaultCheckIn;
+
+// Warnings shown to staff before check-in. others = list of all reservations (the staff page already has it).
+export function checkInWarnings(r, others, nowDate, nowTime) {
+  nowDate = nowDate || C.todayStr(); nowTime = nowTime || nowTimeStr();
+  const w = [];
+  if (nowDate === r.checkIn && nowTime < scheduledStart(r))
+    w.push({ code: "early", text: "Too early: check-in is at " + C.fmtTime(scheduledStart(r)) + " (it is now " + C.fmtTime(nowTime) + ")." });
+  const inHouse = (others || []).filter(x => x.ref !== r.ref && x.status === "checked_in");
+  if (inHouse.length)
+    w.push({ code: "occupied", text: "The unit is still occupied by " + inHouse.map(x => x.fullName).join(", ") + " (not checked out yet)." });
+  if ((r.paymentStatus || "unpaid") === "unpaid")
+    w.push({ code: "unpaid", text: "No payment recorded yet." });
+  return w;
+}
+
+// force = true skips the "too early" check (staff confirmed an early check-in).
+export async function recordCheckIn(ref, now, force) {
   if (!isStaff()) return NOT_STAFF;
   now = now || C.todayStr();
   try {
@@ -336,6 +362,9 @@ export async function recordCheckIn(ref, now) {
       if (r.status !== "confirmed") { out = { ok: false, error: "Only confirmed reservations can be checked in." }; return; }
       if (now < r.checkIn) { out = { ok: false, error: "Too early: check-in starts on " + r.checkIn + "." }; return; }
       if (now > r.checkOut) { out = { ok: false, error: "This reservation has expired." }; return; }
+      if (!force && now === r.checkIn && nowTimeStr() < scheduledStart(r)) {
+        out = { ok: false, reason: "early", error: "Too early: check-in is at " + C.fmtTime(scheduledStart(r)) + "." }; return;
+      }
       r.status = "checked_in";
       r.checkedInAt = new Date().toISOString();
       r.history = (r.history || []).concat([{ status: "checked_in", at: r.checkedInAt, by: "staff" }]);
