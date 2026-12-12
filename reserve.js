@@ -37,7 +37,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     $("dayHours").innerHTML = html;
   })();
 
-  // Day use start times: 8:00 AM pataas, bawat 30 minuto, at dapat matapos bago mag 11:00 PM
+  // Day use start times: from 8:00 AM, every 30 minutes, and it must end before 11:00 PM
   function fillDayTimes() {
     const sel = $("dayTime"), keep = sel.value;
     const hours = Number($("dayHours").value) || C.config.dayHours.min;
@@ -72,7 +72,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     document.querySelectorAll(".stay-opt").forEach(b =>
       b.classList.toggle("active", b.dataset.type === $("stayType").value));
     const wrap = form.querySelector('[data-field="checkOut"]');
-    $("checkOut").disabled = false;      // laging enabled sa Per night
+    $("checkOut").disabled = false;      // always enabled for Per night
     $("checkOut").readOnly = false;
     wrap.style.display = day ? "none" : ""; // hide the check-out field on Day use
     $("checkInLabel").textContent = day ? "Date" : "Check-in date";
@@ -142,7 +142,7 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   function verifyNote(r) {
     if (r.emailVerified) return '<div class="notice ok">✓ Email verified</div>';
     if (!["pending", "confirmed"].includes(r.status)) return "";
-    return '<div class="notice info">Please check your email (and the Spam folder) and click the verification link we sent you.</div>';
+    return '<div class="notice info verify-note">Please check your email (and the Spam folder) and click the verification link we sent you.</div>';
   }
   function card(r, heading) {
     return '<div class="res-card">' +
@@ -275,11 +275,22 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
     }
     showErrors({});
     sendStatusEmail(out.reservation, C.config); // fire and forget: "request received" email
-    C.sendVerifyEmail(out.reservation.code, out.reservation.email); // fire and forget: email verification link
+    const verifyJob = C.sendVerifyEmail(out.reservation.code, out.reservation.email); // email verification link (result checked below)
     panel.innerHTML = card(out.reservation, "Reservation submitted ✓") +
-      '<div class="notice info">Save your reference code. You will need it (with your email) to check the status. We also sent a link to your email to verify it. Please click it (check Spam too).</div>';
+      '<div class="notice info" id="submitNote">Save your reference code. You will need it (with your email) to check the status. We are sending a link to your email to verify it. Please click it (check Spam too).</div>';
     panel.classList.remove("hidden");
     drawQr(panel);
+    // If the verification email could not be sent, say so instead of promising a link that will never arrive.
+    verifyJob.then(r => {
+      if (r && r.ok) return;
+      const n = $("submitNote");
+      if (n) {
+        n.className = "notice bad";
+        n.textContent = "Your reservation was saved. Please save your reference code. We could not send the email verification link right now, so please contact the resort to confirm your booking.";
+      }
+      const vn = panel.querySelector(".verify-note");
+      if (vn) vn.remove();
+    });
     form.reset();
     $("guests").value = 2;
     $("arrivalTime").value = "";
@@ -309,9 +320,11 @@ import { sendStatusEmail, notifyProof } from "./luxe-email.js";
   refreshAvailability();
   const qc = new URLSearchParams(location.search).get("code");
   if (qc) $("tRef").value = qc.toUpperCase();
-  // Kapag galing sa verification link sa email, tapusin ang verification.
+  // When the guest comes from the verification link in the email, finish the verification.
   C.completeVerification().then(r => {
     if (!r.handled) return;
+    // Remove the one-time Firebase parameters from the address bar so a refresh doesn't show an "expired link" error.
+    try { history.replaceState(null, "", location.pathname + (qc ? "?code=" + encodeURIComponent(qc) : "") + "#track"); } catch (e) { /* ignore */ }
     $("trackResult").innerHTML = r.ok
       ? '<div class="notice ok">✓ Your email is verified. Thank you! Enter your email above and press Find reservation to see your booking.</div>'
       : '<div class="notice bad">' + C.esc(r.error) + "</div>";
