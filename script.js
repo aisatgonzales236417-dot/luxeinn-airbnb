@@ -196,10 +196,18 @@ faqItems.forEach(item => {
   });
 });
 
-/* ---------- Contact form: opens the visitor's email app with the message filled in ---------- */
-$("contactForm").addEventListener("submit", e => {
+/* ---------- Contact form: sends the message to the resort's email (EmailJS) ---------- */
+// If sending is not possible, the visitor's email app opens with the message filled in instead.
+$("contactForm").addEventListener("submit", async e => {
   e.preventDefault();
+  const form = $("contactForm");
   const status = $("formStatus");
+  const btn = form.querySelector('button[type="submit"]');
+
+  // Hidden "website" field: real visitors never fill it in, spam bots do.
+  const trap = $("cWebsite");
+  if (trap && trap.value) return;
+
   const name = $("cName").value.trim();
   const email = $("cEmail").value.trim();
   const msg = $("cMsg").value.trim();
@@ -210,11 +218,46 @@ $("contactForm").addEventListener("submit", e => {
     status.textContent = "Please fill in your name, a valid email and a message.";
     return;
   }
-  const subject = encodeURIComponent(`Inquiry from ${name} — LuxeInn Staycation`);
-  const body = encodeURIComponent(`${msg}\n\nName: ${name}\nEmail: ${email}`);
-  status.className = "form-status ok";
-  status.textContent = "Opening your email app… If nothing opens, message us on Messenger or call 0906 272 9071.";
-  window.location.href = `mailto:${CONFIG.contactEmail}?subject=${subject}&body=${body}`;
+
+  // One message per minute from the same browser.
+  try {
+    const last = Number(sessionStorage.getItem("luxeInquiryAt") || 0);
+    if (Date.now() - last < 60000) {
+      status.className = "form-status err";
+      status.textContent = "Your message was just sent. Please wait a minute before sending another one.";
+      return;
+    }
+  } catch (err) { /* storage unavailable, skip the limit */ }
+
+  const openEmailApp = () => {
+    const subject = encodeURIComponent(`Inquiry from ${name} — LuxeInn Staycation`);
+    const body = encodeURIComponent(`${msg}\n\nName: ${name}\nEmail: ${email}`);
+    window.location.href = `mailto:${CONFIG.contactEmail}?subject=${subject}&body=${body}`;
+  };
+
+  if (typeof window.luxeSendInquiry !== "function") {
+    status.className = "form-status ok";
+    status.textContent = "Opening your email app… If nothing opens, message us on Messenger or call 0906 272 9071.";
+    openEmailApp();
+    return;
+  }
+
+  btn.disabled = true;
+  status.className = "form-status";
+  status.textContent = "Sending your message…";
+  let sent = false;
+  try { sent = await window.luxeSendInquiry({ name, email, message: msg }); } catch (err) { sent = false; }
+  btn.disabled = false;
+
+  if (sent) {
+    try { sessionStorage.setItem("luxeInquiryAt", String(Date.now())); } catch (err) { /* ignore */ }
+    form.reset();
+    status.className = "form-status ok";
+    status.textContent = "Thank you! Your message was sent. We will reply to " + email + " soon.";
+  } else {
+    status.className = "form-status err";
+    status.textContent = "We could not send your message. Please message us on Messenger or call 0906 272 9071.";
+  }
 });
 
 /* ---------- Footer year ---------- */
