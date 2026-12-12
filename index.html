@@ -26,6 +26,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Rates: two cards on the first row, the third card centered below them */
+    .card-grid.rate-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 27px; }
+    .card-grid.rate-grid > .card { flex: 0 0 100%; max-width: 100%; box-sizing: border-box; }
+    @media (min-width: 720px) {
+      .card-grid.rate-grid > .card { flex-basis: calc(50% - 13.5px); max-width: calc(50% - 13.5px); }
+    }
+  </style>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
