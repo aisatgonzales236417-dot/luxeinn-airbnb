@@ -334,6 +334,10 @@
             <a class="btn btn-small btn-outline" href="https://www.facebook.com/share/1DiLn7Qk7r/" target="_blank" rel="noopener">💬 Messenger</a>
           </div>
           <form class="contact-form" id="contactForm" novalidate>
+            <div class="sr-only" aria-hidden="true">
+              <label for="cWebsite">Leave this field empty</label>
+              <input type="text" id="cWebsite" name="website" tabindex="-1" autocomplete="off">
+            </div>
             <label class="sr-only" for="cName">Your name</label>
             <input type="text" id="cName" name="name" placeholder="Your name" autocomplete="name" required>
             <label class="sr-only" for="cEmail">Your email</label>
@@ -417,6 +421,11 @@
   <script type="module" src="public-reviews.js"></script>
 
   <script type="module">
+    // Lets the contact form send its message straight to the resort's email.
+    import("./luxe-email.js")
+      .then(m => { window.luxeSendInquiry = m.sendInquiry; })
+      .catch(err => console.warn("Contact form will open the email app instead.", err));
+
     // Load reserved dates from the shared database so the calendar matches real bookings.
     // If the database can't be reached, the calendar still works with the saved dates in script.js.
     import("./luxe-db.js")
