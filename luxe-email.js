@@ -4,6 +4,9 @@ const EMAILJS = {
   publicKey: "nn4TUQXrLwNrMjg4Q"
 };
 
+// Website inquiries from the contact form are sent to this address.
+const RESORT_EMAIL = "luxeinvilla@gmail.com";
+
 let current = null;
 const codeOf = r => r.code || (r.token ? r.ref + "-" + r.token : r.ref);
 const trackUrl = () => new URL("reserve.html" + (current ? "?code=" + encodeURIComponent(codeOf(current)) : "") + "#track", window.location.href).href;
@@ -51,7 +54,7 @@ export async function sendStatusEmail(r, cfg, kind) {
   kind = kind || r.status;
   const make = MESSAGES[kind];
   if (!make || !r.email) return false;
-current = r;
+  current = r;
   return send({
     to_email: r.email, guest_name: r.fullName, ref: codeOf(r), check_in: r.checkIn, check_out: r.checkOut,
     status: LABEL[kind] || kind, message: make(cfg, r)
@@ -64,6 +67,25 @@ export function notifyProof(r, cfg) {
     to_email: cfg.resortEmail, guest_name: "LuxeInn staff", ref: r.ref, check_in: r.checkIn, check_out: r.checkOut,
     status: "Proof of payment uploaded",
     message: r.fullName + " uploaded a proof of payment for " + r.ref + ". Open the staff page to review it and mark the payment."
+  });
+}
+
+// A message from the website contact form. It always goes to the resort's own email address.
+// input: { name, email, message }  ->  true when sent, false when it failed
+export function sendInquiry(input) {
+  const name = String(input.name || "").trim().slice(0, 80);
+  const email = String(input.email || "").trim().slice(0, 120);
+  const message = String(input.message || "").trim().slice(0, 1500);
+  if (!name || !email || !message) return Promise.resolve(false);
+  return send({
+    to_email: RESORT_EMAIL,
+    reply_to: email,
+    guest_name: name,
+    ref: "Website inquiry",
+    check_in: "-",
+    check_out: "-",
+    status: "New website inquiry",
+    message: "From: " + name + " <" + email + ">\n\n" + message + "\n\n(Reply to this guest at " + email + ")"
   });
 }
 
